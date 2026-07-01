@@ -286,7 +286,7 @@ class FuzzyCNN1D(nn.Module):
 
 
 # =====================================================================
-# 4. FuzzyCNNLSTM: Combined CNN 1D and Bidirectional LSTM
+# 4. FuzzyCNNLSTM: Combined CNN 1D and LSTM
 # =====================================================================
 class FuzzyCNNLSTM(nn.Module):
     """
@@ -375,7 +375,7 @@ class FuzzyCNNLSTM(nn.Module):
 
 
 # =====================================================================
-# 5. FuzzyCNNGRU: Combined CNN 1D and Bidirectional GRU
+# 5. FuzzyCNNGRU: Combined CNN 1D and GRU
 # =====================================================================
 class FuzzyCNNGRU(nn.Module):
     """
@@ -627,3 +627,41 @@ class FuzzyANFISModel(nn.Module):
         else:
             logits = self.forward(x)
             return criterion(logits, y)
+
+
+# =====================================================================
+# Model Registry for easy extensibility
+# =====================================================================
+MODEL_REGISTRY = {
+    'DNN': {
+        'class': FuzzyDNN,
+        'backbone_out_dim': 64,
+        'is_recurrent_or_large': False
+    },
+    'GRU': {
+        'class': FuzzyGRU,
+        'backbone_out_dim': 128,
+        'is_recurrent_or_large': True
+    },
+    'CNN1D': {
+        'class': FuzzyCNN1D,
+        'backbone_out_dim': 512,
+        'is_recurrent_or_large': False
+    },
+    'CNNLSTM': {
+        'class': FuzzyCNNLSTM,
+        'backbone_out_dim': 128,
+        'is_recurrent_or_large': True
+    },
+    'CNNGRU': {
+        'class': FuzzyCNNGRU,
+        'backbone_out_dim': 128,
+        'is_recurrent_or_large': True
+    },
+    'AutoEncoder': {
+        'class': FuzzyAutoEncoderClassifier,
+        'backbone_out_dim': 32,
+        'is_recurrent_or_large': False
+    }
+}
+

@@ -13,9 +13,7 @@ from src.utils import (
     plot_confusion_matrix_heatmap, plot_roc_pr_curves
 )
 from src.models import (
-    FuzzyDNN, FuzzyGRU, FuzzyCNN1D,
-    FuzzyCNNLSTM, FuzzyCNNGRU, FuzzyAutoEncoderClassifier,
-    FuzzyANFISModel
+    MODEL_REGISTRY, FuzzyANFISModel
 )
 from src.trainer import (
     create_pytorch_dataloader, train_pytorch_model, evaluate_pytorch_model, get_device
@@ -55,12 +53,14 @@ def run_pipeline(data_dir, models_to_run, smoke_test=False, random_state=42, sta
     
     # Normalize model names to handle variations like CNN-LSTM, CNN_LSTM, or lowercase inputs
     cleaned_models = []
+    registry_map = {}
+    for k in MODEL_REGISTRY.keys():
+        registry_map[k.lower().replace("-", "").replace("_", "")] = k
+        
     for m in models_to_run:
-        m_clean = m.strip().upper().replace("-", "").replace("_", "")
-        if m_clean == 'AUTOENCODER':
-            cleaned_models.append('AutoEncoder')
-        elif m_clean in ('DNN', 'GRU', 'CNN1D', 'CNNLSTM', 'CNNGRU'):
-            cleaned_models.append(m_clean)
+        m_clean = m.strip().lower().replace("-", "").replace("_", "")
+        if m_clean in registry_map:
+            cleaned_models.append(registry_map[m_clean])
         else:
             cleaned_models.append(m)
     models_to_run = cleaned_models
@@ -369,7 +369,8 @@ def run_pipeline(data_dir, models_to_run, smoke_test=False, random_state=42, sta
         ) if not smoke_test else None
         
         # Batch size management to avoid CUDA memory overflow on sequential recurrent nets
-        if model_name in ('GRU', 'CNNLSTM', 'CNNGRU'):
+        is_large = MODEL_REGISTRY.get(model_name, {}).get('is_recurrent_or_large', False)
+        if is_large:
             batch_size = 2048 if not smoke_test else 64
         else:
             batch_size = 4096 if not smoke_test else 128
@@ -381,29 +382,16 @@ def run_pipeline(data_dir, models_to_run, smoke_test=False, random_state=42, sta
         input_dim = X_train_bal.shape[1]
         
         # Instantiate model dynamically
+        if model_name not in MODEL_REGISTRY:
+            raise ValueError(f"Unknown Fuzzy model name: {model_name}")
+            
+        model_info = MODEL_REGISTRY[model_name]
+        
         if fuzzy_mode == 'anfis':
             backbone_fuzzy_mode = 'extraction'
-            if model_name == 'DNN':
-                backbone = FuzzyDNN(input_dim=input_dim, num_classes=num_classes, fuzzy_mode=backbone_fuzzy_mode)
-                backbone_out_dim = 64
-            elif model_name == 'GRU':
-                backbone = FuzzyGRU(input_dim=input_dim, num_classes=num_classes, fuzzy_mode=backbone_fuzzy_mode)
-                backbone_out_dim = 128
-            elif model_name == 'CNN1D':
-                backbone = FuzzyCNN1D(input_dim=input_dim, num_classes=num_classes, fuzzy_mode=backbone_fuzzy_mode)
-                backbone_out_dim = 512
-            elif model_name == 'CNNLSTM':
-                backbone = FuzzyCNNLSTM(input_dim=input_dim, num_classes=num_classes, fuzzy_mode=backbone_fuzzy_mode)
-                backbone_out_dim = 128
-            elif model_name == 'CNNGRU':
-                backbone = FuzzyCNNGRU(input_dim=input_dim, num_classes=num_classes, fuzzy_mode=backbone_fuzzy_mode)
-                backbone_out_dim = 128
-            elif model_name == 'AutoEncoder':
-                backbone = FuzzyAutoEncoderClassifier(input_dim=input_dim, num_classes=num_classes, fuzzy_mode=backbone_fuzzy_mode)
-                backbone_out_dim = 32
-            else:
-                raise ValueError(f"Unknown Fuzzy backbone model: {model_name}")
-                
+            backbone = model_info['class'](input_dim=input_dim, num_classes=num_classes, fuzzy_mode=backbone_fuzzy_mode)
+            backbone_out_dim = model_info['backbone_out_dim']
+            
             model = FuzzyANFISModel(
                 backbone_model=backbone,
                 backbone_out_dim=backbone_out_dim,
@@ -412,20 +400,7 @@ def run_pipeline(data_dir, models_to_run, smoke_test=False, random_state=42, sta
                 num_classes=num_classes
             )
         else:
-            if model_name == 'DNN':
-                model = FuzzyDNN(input_dim=input_dim, num_classes=num_classes, fuzzy_mode=fuzzy_mode)
-            elif model_name == 'GRU':
-                model = FuzzyGRU(input_dim=input_dim, num_classes=num_classes, fuzzy_mode=fuzzy_mode)
-            elif model_name == 'CNN1D':
-                model = FuzzyCNN1D(input_dim=input_dim, num_classes=num_classes, fuzzy_mode=fuzzy_mode)
-            elif model_name == 'CNNLSTM':
-                model = FuzzyCNNLSTM(input_dim=input_dim, num_classes=num_classes, fuzzy_mode=fuzzy_mode)
-            elif model_name == 'CNNGRU':
-                model = FuzzyCNNGRU(input_dim=input_dim, num_classes=num_classes, fuzzy_mode=fuzzy_mode)
-            elif model_name == 'AutoEncoder':
-                model = FuzzyAutoEncoderClassifier(input_dim=input_dim, num_classes=num_classes, fuzzy_mode=fuzzy_mode)
-            else:
-                raise ValueError(f"Unknown Fuzzy model name: {model_name}")
+            model = model_info['class'](input_dim=input_dim, num_classes=num_classes, fuzzy_mode=fuzzy_mode)
             
         train_epochs = epochs if not smoke_test else 1
         train_patience = patience if not smoke_test else 1
@@ -470,24 +445,8 @@ def run_pipeline(data_dir, models_to_run, smoke_test=False, random_state=42, sta
 
                 if fuzzy_mode == 'anfis':
                     backbone_fuzzy_mode = 'extraction'
-                    if model_name == 'DNN':
-                        s1_backbone = FuzzyDNN(input_dim=input_dim, num_classes=2, fuzzy_mode=backbone_fuzzy_mode)
-                        backbone_out_dim = 64
-                    elif model_name == 'GRU':
-                        s1_backbone = FuzzyGRU(input_dim=input_dim, num_classes=2, fuzzy_mode=backbone_fuzzy_mode)
-                        backbone_out_dim = 128
-                    elif model_name == 'CNN1D':
-                        s1_backbone = FuzzyCNN1D(input_dim=input_dim, num_classes=2, fuzzy_mode=backbone_fuzzy_mode)
-                        backbone_out_dim = 512
-                    elif model_name == 'CNNLSTM':
-                        s1_backbone = FuzzyCNNLSTM(input_dim=input_dim, num_classes=2, fuzzy_mode=backbone_fuzzy_mode)
-                        backbone_out_dim = 128
-                    elif model_name == 'CNNGRU':
-                        s1_backbone = FuzzyCNNGRU(input_dim=input_dim, num_classes=2, fuzzy_mode=backbone_fuzzy_mode)
-                        backbone_out_dim = 128
-                    elif model_name == 'AutoEncoder':
-                        s1_backbone = FuzzyAutoEncoderClassifier(input_dim=input_dim, num_classes=2, fuzzy_mode=backbone_fuzzy_mode)
-                        backbone_out_dim = 32
+                    s1_backbone = model_info['class'](input_dim=input_dim, num_classes=2, fuzzy_mode=backbone_fuzzy_mode)
+                    backbone_out_dim = model_info['backbone_out_dim']
                     s1_model = FuzzyANFISModel(
                         backbone_model=s1_backbone,
                         backbone_out_dim=backbone_out_dim,
@@ -496,12 +455,7 @@ def run_pipeline(data_dir, models_to_run, smoke_test=False, random_state=42, sta
                         num_classes=2
                     ).to(device)
                 else:
-                    if model_name == 'DNN': s1_model = FuzzyDNN(input_dim=input_dim, num_classes=2, fuzzy_mode=fuzzy_mode).to(device)
-                    elif model_name == 'GRU': s1_model = FuzzyGRU(input_dim=input_dim, num_classes=2, fuzzy_mode=fuzzy_mode).to(device)
-                    elif model_name == 'CNN1D': s1_model = FuzzyCNN1D(input_dim=input_dim, num_classes=2, fuzzy_mode=fuzzy_mode).to(device)
-                    elif model_name == 'CNNLSTM': s1_model = FuzzyCNNLSTM(input_dim=input_dim, num_classes=2, fuzzy_mode=fuzzy_mode).to(device)
-                    elif model_name == 'CNNGRU': s1_model = FuzzyCNNGRU(input_dim=input_dim, num_classes=2, fuzzy_mode=fuzzy_mode).to(device)
-                    elif model_name == 'AutoEncoder': s1_model = FuzzyAutoEncoderClassifier(input_dim=input_dim, num_classes=2, fuzzy_mode=fuzzy_mode).to(device)
+                    s1_model = model_info['class'](input_dim=input_dim, num_classes=2, fuzzy_mode=fuzzy_mode).to(device)
                 
                 s1_model.load_state_dict(torch.load(s1_model_path, map_location=device))
                 s1_model.eval()
