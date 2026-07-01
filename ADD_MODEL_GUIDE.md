@@ -25,8 +25,7 @@ Tạo Class mô hình mới thừa kế từ `nn.Module`. Mô hình này cần t
    - `'input'`: Sử dụng lớp mờ ở đầu vào kết hợp (ghép nối tiếp) với các đặc trưng gốc (`concat_original=True`).
    - `'glu'`: Sử dụng `FuzzyGLU` làm lớp kích hoạt ở các tầng ẩn thay cho ReLU.
    - `'output'`: Sử dụng lớp giải mờ luật ở tầng phân loại cuối cùng (như `FuzzyRuleLayer`).
-   - `'extraction'`: Sử dụng lớp mờ ở đầu vào nhưng **bỏ toàn bộ đặc trưng gốc đi** (`concat_original=False`), chỉ giữ lại các giá trị membership thu được. Chế độ này được sử dụng tự động khi chạy với **ANFIS** để làm backbone trích xuất các đặc trưng mờ nguyên bản trước khi chuyển qua `ANFISLayer`.
-
+   - `'extraction'`: Sử dụng lớp mờ ở đầu vào nhưng **bỏ toàn bộ đặc trưng gốc** (`concat_original=False`), chỉ giữ lại các giá trị membership thu được.
 3. **Phương thức `forward_features(self, x)`** (Khuyên dùng):
    Mô hình nên triển khai phương thức này để trả về đặc trưng ở lớp áp chót (lớp ẩn cuối cùng trước khi phân loại). Điều này giúp module ANFIS (`FuzzyANFISModel`) có thể tự động trích xuất đặc trưng backbone một cách chuẩn xác.
 
@@ -77,16 +76,11 @@ class FuzzyTransformer(nn.Module):
         self.fuzzy_mode = fuzzy_mode
         
         # 1. Fuzzy Input Layer
-        if fuzzy_mode == 'extraction':
-            # Chỉ trích xuất đặc trưng mờ, bỏ đặc trưng gốc
-            self.fuzzy_in = FuzzyMembershipLayer(input_dim, num_rules, concat_original=False)
-            actual_input_dim = input_dim * num_rules
-        elif fuzzy_mode == 'input':
-            # Trích xuất đặc trưng mờ và ghép nối tiếp với đặc trưng gốc
-            self.fuzzy_in = FuzzyMembershipLayer(input_dim, num_rules, concat_original=True)
-            actual_input_dim = input_dim * num_rules + input_dim
+        if fuzzy_mode == 'input':
+            # Ví dụ: FuzzyInputAttentionLayer tăng cường đặc trưng ngõ vào
+            self.fuzzy_input_layer = FuzzyInputAttentionLayer(input_dim=input_dim, num_rules=num_rules)
+            actual_input_dim = input_dim * 2
         else:
-            self.fuzzy_in = None
             actual_input_dim = input_dim
             
         # Tầng chuyển đổi tuyến tính chiếu lên số chiều ẩn của Transformer
@@ -107,8 +101,8 @@ class FuzzyTransformer(nn.Module):
         
     def forward_features(self, x):
         # Hỗ trợ Fuzzy đầu vào
-        if self.fuzzy_in is not None:
-            x = self.fuzzy_in(x)
+        if self.fuzzy_mode == 'input':
+            x = self.fuzzy_input_layer(x)
             
         # Transformer nhận đầu vào dạng (Batch, Seq_len, Feature)
         # Giả định dữ liệu bảng dạng (Batch, Feature), ta bổ sung seq_dim = 1
@@ -127,6 +121,8 @@ class FuzzyTransformer(nn.Module):
         
     def forward(self, x):
         feats = self.forward_features(x)
+        if self.fuzzy_mode == 'extraction':
+            return feats
         return self.classifier(feats)
 ```
 

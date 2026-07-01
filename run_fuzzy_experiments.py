@@ -72,43 +72,47 @@ def run_pipeline(data_dir, models_to_run, smoke_test=False, random_state=42, sta
     csv_results_path = os.path.join(base_dir, 'outputs', 'logs', f'results_comparison_fuzzy_{fuzzy_mode}_{stage_file_suffix}.csv')
     
     # Setup dataset filenames based on stage and availability
-    if stage == '2':
-        train_filename = 'train_s2_balanced.parquet'
-        # Fallback nếu không có file train_s2_balanced
-        if not os.path.exists(os.path.join(data_dir, train_filename)):
-            for fb in ['train_balanced.parquet', 'train_processed.parquet', 'train.parquet']:
-                if os.path.exists(os.path.join(data_dir, fb)):
-                    train_filename = fb
-                    break
-    elif stage == '1stage':
-        # Mặc định tìm file gộp chung cho 1-stage
-        train_filename = 'train_balanced.parquet'
-        for fb in ['train_balanced.parquet', 'train_processed.parquet', 'train.parquet', 'train_s1_balanced.parquet']:
-            if os.path.exists(os.path.join(data_dir, fb)):
-                train_filename = fb
-                break
-    else:
-        train_filename = 'train_s1_balanced.parquet'
-        # Fallback nếu không có file train_s1_balanced
-        if not os.path.exists(os.path.join(data_dir, train_filename)):
-            for fb in ['train_balanced.parquet', 'train_processed.parquet', 'train.parquet']:
-                if os.path.exists(os.path.join(data_dir, fb)):
-                    train_filename = fb
-                    break
-        
-    val_filename = 'val_balanced.parquet'
-    if not os.path.exists(os.path.join(data_dir, val_filename)):
-        val_filename = 'val_processed.parquet'
-        if not os.path.exists(os.path.join(data_dir, val_filename)):
-            val_filename = 'test_balanced.parquet'
+    def find_file_by_pattern(directory, patterns, default_name):
+        if not os.path.exists(directory):
+            return default_name
             
-    test_filename = 'test_balanced.parquet'
-    if not os.path.exists(os.path.join(data_dir, test_filename)):
-        test_filename = 'test_processed.parquet'
+        # Collect all parquet files recursively (useful for structured/nested Kaggle inputs)
+        all_filepaths = []
+        for root, dirs, files in os.walk(directory):
+            for file in files:
+                if file.endswith('.parquet'):
+                    all_filepaths.append(os.path.join(root, file))
+                    
+        if not all_filepaths:
+            return default_name
+            
+        # Try matching patterns in the filename (case-insensitive, exact start match preferred)
+        for pattern in patterns:
+            for fp in all_filepaths:
+                filename = os.path.basename(fp).lower()
+                if filename.startswith(pattern.lower()):
+                    return fp
+                    
+        # Fallback to keyword containment
+        for fp in all_filepaths:
+            filename = os.path.basename(fp).lower()
+            if any(p in filename for p in patterns):
+                return fp
+                
+        # Final fallback: return the first parquet file found
+        return all_filepaths[0]
+
+    if stage == '1':
+        train_patterns = ['train_s1_balanced', 'train_s1', 'train_balanced', 'train']
+    elif stage == '2':
+        train_patterns = ['train_s2_balanced', 'train_s2', 'train_balanced', 'train']
+    else:
+        # 1stage
+        train_patterns = ['train_balanced', 'train_processed', 'train', 'train_s1_balanced']
         
-    train_path = os.path.join(data_dir, train_filename)
-    val_path = os.path.join(data_dir, val_filename)
-    test_path = os.path.join(data_dir, test_filename)
+    train_path = find_file_by_pattern(data_dir, train_patterns, os.path.join(data_dir, 'train_balanced.parquet'))
+    val_path = find_file_by_pattern(data_dir, ['val_balanced', 'val_processed', 'val', 'test_balanced'], os.path.join(data_dir, 'val_balanced.parquet'))
+    test_path = find_file_by_pattern(data_dir, ['test_balanced', 'test_processed', 'test', 'val_balanced'], os.path.join(data_dir, 'test_balanced.parquet'))
     
     print(f"Selected train path: {train_path}")
     print(f"Selected val path: {val_path}")
@@ -116,11 +120,12 @@ def run_pipeline(data_dir, models_to_run, smoke_test=False, random_state=42, sta
     
     if not os.path.exists(train_path):
         # Fallback cục bộ nếu chạy debug tại máy người dùng mà chưa tải kaggle dataset về
+        train_filename = os.path.basename(train_path)
         local_fallback = os.path.join(base_dir, train_filename)
         if os.path.exists(local_fallback):
             train_path = local_fallback
-            val_path = os.path.join(base_dir, val_filename)
-            test_path = os.path.join(base_dir, test_filename)
+            val_path = os.path.join(base_dir, os.path.basename(val_path))
+            test_path = os.path.join(base_dir, os.path.basename(test_path))
         else:
             raise FileNotFoundError(f"Missing train dataset at {train_path}. Please check your path.")
         
