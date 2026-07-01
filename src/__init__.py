@@ -1,6 +1,6 @@
 # src package - NIDS Fuzzy Adaptive Research
 #
-# Cáº¥u trÃºc module:
+# Cấu trúc module:
 #   preprocessing.py  - Load metadata, filter classes, balance data
 #   utils.py          - Setup directories, CSV logging, plotting
 #   metrics.py        - Advanced evaluation metrics (Accuracy, F1, AUC, FPR, FNR)

@@ -66,8 +66,27 @@ def run_pipeline(data_dir, models_to_run, smoke_test=False, random_state=42, sta
     # Setup dataset filenames based on stage and availability
     if stage == 2:
         train_filename = 'train_s2_balanced.parquet'
+        # Fallback nếu không có file train_s2_balanced
+        if not os.path.exists(os.path.join(data_dir, train_filename)):
+            for fb in ['train_balanced.parquet', 'train_processed.parquet', 'train.parquet']:
+                if os.path.exists(os.path.join(data_dir, fb)):
+                    train_filename = fb
+                    break
+    elif stage == 3:
+        # Mặc định tìm file gộp chung cho 1-stage
+        train_filename = 'train_balanced.parquet'
+        for fb in ['train_balanced.parquet', 'train_processed.parquet', 'train.parquet', 'train_s1_balanced.parquet']:
+            if os.path.exists(os.path.join(data_dir, fb)):
+                train_filename = fb
+                break
     else:
         train_filename = 'train_s1_balanced.parquet'
+        # Fallback nếu không có file train_s1_balanced
+        if not os.path.exists(os.path.join(data_dir, train_filename)):
+            for fb in ['train_balanced.parquet', 'train_processed.parquet', 'train.parquet']:
+                if os.path.exists(os.path.join(data_dir, fb)):
+                    train_filename = fb
+                    break
         
     val_filename = 'val_balanced.parquet'
     if not os.path.exists(os.path.join(data_dir, val_filename)):
@@ -88,7 +107,7 @@ def run_pipeline(data_dir, models_to_run, smoke_test=False, random_state=42, sta
     print(f"Selected test path: {test_path}")
     
     if not os.path.exists(train_path):
-        # Máº§m fallback cá»¥c bá»™ náº¿u cháº¡y debug táº¡i mÃ¡y ngÆ°á»i dÃ¹ng mÃ  chÆ°a táº£i kaggle dataset vá»
+        # Fallback cục bộ nếu chạy debug tại máy người dùng mà chưa tải kaggle dataset về
         local_fallback = os.path.join(base_dir, train_filename)
         if os.path.exists(local_fallback):
             train_path = local_fallback
@@ -192,7 +211,7 @@ def run_pipeline(data_dir, models_to_run, smoke_test=False, random_state=42, sta
         label_remap = {orig: (0 if orig == benign_idx else 1) for orig in unique_train_labels}
         num_classes = 2
         class_names = ["Benign", "Attack"]
-    else:
+    elif stage == 2:
         unique_train_labels = sorted([c for c in unique_train_labels if c != benign_idx])
         label_remap = {orig: idx for idx, orig in enumerate(unique_train_labels)}
         num_classes = len(unique_train_labels)
@@ -203,6 +222,19 @@ def run_pipeline(data_dir, models_to_run, smoke_test=False, random_state=42, sta
             class_names = [id_to_name.get(orig, f"Class {orig}") for orig in unique_train_labels]
         else:
             class_names = [f"Class {idx}" for idx in range(num_classes)]
+    elif stage == 3:
+        # 1-stage direct classification (including Benign)
+        attacks = sorted([c for c in unique_train_labels if c != benign_idx])
+        ordered_labels = [benign_idx] + attacks
+        label_remap = {orig: idx for idx, orig in enumerate(ordered_labels)}
+        num_classes = len(ordered_labels)
+        
+        class_names = []
+        if class_mapping is not None:
+            id_to_name = {idx: name for name, idx in class_mapping.items()}
+            class_names = [id_to_name.get(orig, f"Class {orig}") for orig in ordered_labels]
+        else:
+            class_names = ["Benign"] + [f"Class {idx}" for idx in range(1, num_classes)]
             
     print(f"Active classes for Fuzzy Stage {stage}: {num_classes} classes")
     print(f"Class names: {class_names}")
@@ -320,7 +352,7 @@ def run_pipeline(data_dir, models_to_run, smoke_test=False, random_state=42, sta
         
 
         
-        # Táº¡o thÆ° má»¥c plot riÃªng cho tá»«ng model
+        # Tạo thư mục plot riêng cho từng model
         model_plot_dir = os.path.join(base_dir, 'outputs', 'plots', model_name)
         os.makedirs(model_plot_dir, exist_ok=True)
         
@@ -589,8 +621,8 @@ if __name__ == '__main__':
                         help="Comma-separated Adaptive Fuzzy models to train")
     parser.add_argument('--fuzzy_mode', type=str, default='input', choices=['none', 'input', 'input_concat', 'model', 'output', 'attention', 'residual_gate', 'anfis', 'input_attention'],
                         help="Fuzzy integration position: 'none', 'input', 'input_concat', 'model', 'output', 'attention', 'residual_gate', 'anfis', or 'input_attention'")
-    parser.add_argument('--stage', type=int, default=1, choices=[1, 2],
-                        help="Classification stage: 1 (Binary) or 2 (Multi-class attacks)")
+    parser.add_argument('--stage', type=int, default=1, choices=[1, 2, 3],
+                        help="Classification stage: 1 (Binary), 2 (Multi-class attacks), or 3 (Direct Multi-class including Benign)")
     parser.add_argument('--drop_centroids', action='store_true',
                         help="Drop KMeans distance columns")
     parser.add_argument('--epochs', type=int, default=50,
