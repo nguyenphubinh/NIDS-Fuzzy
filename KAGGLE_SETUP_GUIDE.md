@@ -86,3 +86,45 @@ Bây giờ bạn đã có thể bắt đầu import các module hoặc chạy tr
 # Chạy thực nghiệm phân loại 1-stage
 !python run_fuzzy_experiments.py --data_dir /đường_dẫn_dataset/ --1stage --fuzzy_mode extraction_attention --models DNN
 ```
+
+---
+
+## Giải pháp thay thế nhanh: Nhập trực tiếp qua Input Prompt (Không cần cấu hình Add-on)
+
+Nếu bạn chạy thực nghiệm trên nhiều tài khoản Kaggle khác nhau (ví dụ: dùng chung nhiều tài khoản phụ để lấy thêm GPU hours miễn phí) và thấy việc cài đặt **Add-on Secrets** cho từng tài khoản quá phiền phức, bạn có thể sử dụng thư viện `getpass` của Python để **dán trực tiếp Token lúc chạy cell**:
+
+```python
+import os
+import shutil
+import getpass
+
+# 1. Chuyển thư mục làm việc về /kaggle/working
+os.chdir('/kaggle/working')
+
+# 2. Điền thông tin cố định và nhập Token động
+github_username = "nguyenphubinh" # Username của chủ repo
+repo_name = "NIDS-Fuzzy"
+
+# Hiện hộp nhập liệu bảo mật (ẩn ký tự khi nhập)
+github_token = getpass.getpass("Dán GitHub Token (ghp_...) của bạn rồi nhấn Enter: ")
+
+# 3. Dọn dẹp thư mục cũ
+working_dir = "/kaggle/working"
+repo_dir = os.path.join(working_dir, repo_name)
+if os.path.exists(repo_dir):
+    shutil.rmtree(repo_dir)
+    print(f"✓ Đã dọn dẹp thư mục cũ tại: {repo_dir}")
+
+# 4. Clone repo sử dụng Token vừa nhập
+clone_url = f"https://{github_username}:{github_token}@github.com/nguyenphubinh/{repo_name}.git"
+print("Đang tải mã nguồn mới nhất từ GitHub...")
+os.system(f"git clone {clone_url} {repo_dir}")
+print("✓ Đồng bộ mã nguồn thành công!")
+
+# 5. Chuyển vào thư mục dự án
+os.chdir(repo_dir)
+print(f"✓ Thư mục chạy hiện tại: {os.getcwd()}")
+```
+
+* **Ưu điểm**: Hoạt động ngay lập tức trên mọi tài khoản Kaggle mới tạo mà không cần click chuột cấu hình Add-on. An toàn vì Token không bị lưu cứng vào code và tự động biến mất khi đóng Notebook.
+* **Cách dùng**: Khi chạy Cell này, một ô nhập liệu sẽ xuất hiện. Bạn chỉ cần nhấn `Ctrl+V` để dán Token (ghp_...) của bạn vào đó và nhấn `Enter`.
