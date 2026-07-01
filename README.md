@@ -12,7 +12,8 @@ Repo dùng chung cho nhóm nghiên cứu — tích hợp Fuzzy Logic thích ứn
 | **FuzzyCNNLSTM** | CNN-LSTM hybrid + Fuzzy |
 | **FuzzyCNNGRU** | CNN-GRU hybrid + Fuzzy |
 | **FuzzyAutoEncoder** | AutoEncoder Classifier + Fuzzy |
-| **FuzzyANFIS** | ANFIS (Adaptive Neuro-Fuzzy Inference System) |
+
+> **Lưu ý**: **ANFIS** được thiết kế dưới dạng một lớp mờ đặc biệt (`ANFISLayer`) và được cấu hình thông qua chế độ `--fuzzy_mode anfis` kết hợp trực tiếp lên 6 mô hình nền học sâu kể trên.
 
 ## Chế độ Fuzzy (fuzzy_mode)
 
@@ -41,7 +42,7 @@ NIDS-Fuzzy/
     ├── metrics.py               # Advanced metrics (Accuracy, F1, AUC, FPR, FNR)
     ├── trainer.py               # Training loop, evaluation, dataloader, checkpoint
     ├── layers.py                # Fuzzy layers (Gaussian, ANFIS, GLU, Attention, etc.)
-    ├── models.py                # 7 Fuzzy models (DNN, GRU, CNN1D, CNN-LSTM, ...)
+    ├── models.py                # 6 Fuzzy models (DNN, GRU, CNN1D, CNN-LSTM, ...) & ANFIS wrapper
     └── postprocessing.py        # FuzzyDecisionRefiner
 ```
 
