@@ -98,10 +98,10 @@ print(f"✓ Current working directory: {os.getcwd()}")
     --epochs 50
 
 # --- CHẠY THỰC NGHIỆM 1 STAGE (Trực tiếp phân loại 15 lớp) ---
-# Stage 3 - Direct Multi-class Classification (bao gồm cả Benign và các loại Attack)
+# 1-Stage - Direct Multi-class Classification (bao gồm cả Benign và các loại Attack)
 !python run_fuzzy_experiments.py \
     --data_dir "/kaggle/input/nf-v3-process-balanced" \
-    --stage 3 \
+    --1stage \
     --fuzzy_mode input \
     --models DNN,GRU \
     --epochs 50
@@ -150,9 +150,9 @@ Mỗi người có thể chạy song song các thực nghiệm khác nhau:
 
 | Thành viên | Công việc gợi ý |
 |------------|-----------------|
-| **Người 1** | `--fuzzy_mode input --stage 1` (Binary) & `--fuzzy_mode input --stage 3` (1-stage) |
+| **Người 1** | `--fuzzy_mode input --stage 1` (Binary) & `--fuzzy_mode input --1stage` (1-stage) |
 | **Người 2** | `--fuzzy_mode attention --stage 1` & `--fuzzy_mode model --stage 2` |
-| **Người 3** | `--fuzzy_mode anfis --stage 1` & `--fuzzy_mode residual_gate --stage 3` |
+| **Người 3** | `--fuzzy_mode anfis --stage 1` & `--fuzzy_mode residual_gate --1stage` |
 
 Hoặc phân theo model:
 

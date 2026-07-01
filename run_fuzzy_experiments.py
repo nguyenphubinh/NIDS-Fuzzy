@@ -38,11 +38,19 @@ def drop_leakage_columns(df, label_col):
         df = df.drop(columns=cols_to_drop)
     return df
 
-def run_pipeline(data_dir, models_to_run, smoke_test=False, random_state=42, stage=1, drop_centroids=False, fuzzy_mode='input', epochs=50, patience=99999, subsample=1.0, anfis_rules=512):
+def run_pipeline(data_dir, models_to_run, smoke_test=False, random_state=42, stage='1', drop_centroids=False, fuzzy_mode='input', epochs=50, patience=99999, subsample=1.0, anfis_rules=512):
     """
     Orchestration loop to run Fuzzy Adaptive models experiments on pre-balanced datasets.
     Supports Stage 1 (Binary Classification) and Stage 2 (Multi-class over Attacks).
     """
+    # Normalize stage representation
+    stage = str(stage)
+    if stage == '3':
+        stage = '1stage'
+    stage_label = '1Stage' if stage == '1stage' else f"Stage{stage}"
+    stage_file_suffix = '1stage' if stage == '1stage' else f"stage{stage}"
+    stage_display = "1-Stage" if stage == '1stage' else f"Stage {stage}"
+
     device = get_device()
     
     # Normalize model names to handle variations like CNN-LSTM, CNN_LSTM, or lowercase inputs
@@ -57,14 +65,14 @@ def run_pipeline(data_dir, models_to_run, smoke_test=False, random_state=42, sta
             cleaned_models.append(m)
     models_to_run = cleaned_models
     
-    print(f"Using ADAPTIVE FUZZY Stage {stage} compute device: {device} | Drop Centroids: {drop_centroids} | Fuzzy Mode: {fuzzy_mode}")
+    print(f"Using ADAPTIVE FUZZY {stage_display} compute device: {device} | Drop Centroids: {drop_centroids} | Fuzzy Mode: {fuzzy_mode}")
     
     base_dir = os.path.dirname(os.path.abspath(__file__))
     setup_directories(base_dir)
-    csv_results_path = os.path.join(base_dir, 'outputs', 'logs', f'results_comparison_fuzzy_{fuzzy_mode}_stage{stage}.csv')
+    csv_results_path = os.path.join(base_dir, 'outputs', 'logs', f'results_comparison_fuzzy_{fuzzy_mode}_{stage_file_suffix}.csv')
     
     # Setup dataset filenames based on stage and availability
-    if stage == 2:
+    if stage == '2':
         train_filename = 'train_s2_balanced.parquet'
         # Fallback nếu không có file train_s2_balanced
         if not os.path.exists(os.path.join(data_dir, train_filename)):
@@ -72,7 +80,7 @@ def run_pipeline(data_dir, models_to_run, smoke_test=False, random_state=42, sta
                 if os.path.exists(os.path.join(data_dir, fb)):
                     train_filename = fb
                     break
-    elif stage == 3:
+    elif stage == '1stage':
         # Mặc định tìm file gộp chung cho 1-stage
         train_filename = 'train_balanced.parquet'
         for fb in ['train_balanced.parquet', 'train_processed.parquet', 'train.parquet', 'train_s1_balanced.parquet']:
@@ -197,7 +205,7 @@ def run_pipeline(data_dir, models_to_run, smoke_test=False, random_state=42, sta
                 benign_idx = idx
                 break
                 
-    if stage == 1 and benign_idx not in y_train_raw.unique():
+    if stage == '1' and benign_idx not in y_train_raw.unique():
         raw_counts = y_train_raw.value_counts()
         if len(raw_counts) > 0:
             most_frequent_class = raw_counts.index[0]
@@ -207,11 +215,11 @@ def run_pipeline(data_dir, models_to_run, smoke_test=False, random_state=42, sta
     unique_train_labels = sorted([c for c in y_train_raw.unique() if c not in ids_to_drop])
     
     # Mappings
-    if stage == 1:
+    if stage == '1':
         label_remap = {orig: (0 if orig == benign_idx else 1) for orig in unique_train_labels}
         num_classes = 2
         class_names = ["Benign", "Attack"]
-    elif stage == 2:
+    elif stage == '2':
         unique_train_labels = sorted([c for c in unique_train_labels if c != benign_idx])
         label_remap = {orig: idx for idx, orig in enumerate(unique_train_labels)}
         num_classes = len(unique_train_labels)
@@ -222,7 +230,7 @@ def run_pipeline(data_dir, models_to_run, smoke_test=False, random_state=42, sta
             class_names = [id_to_name.get(orig, f"Class {orig}") for orig in unique_train_labels]
         else:
             class_names = [f"Class {idx}" for idx in range(num_classes)]
-    elif stage == 3:
+    elif stage == '1stage':
         # 1-stage direct classification (including Benign)
         attacks = sorted([c for c in unique_train_labels if c != benign_idx])
         ordered_labels = [benign_idx] + attacks
@@ -236,7 +244,7 @@ def run_pipeline(data_dir, models_to_run, smoke_test=False, random_state=42, sta
         else:
             class_names = ["Benign"] + [f"Class {idx}" for idx in range(1, num_classes)]
             
-    print(f"Active classes for Fuzzy Stage {stage}: {num_classes} classes")
+    print(f"Active classes for Fuzzy {stage_display}: {num_classes} classes")
     print(f"Class names: {class_names}")
     
     del y_train_raw, labels_table
@@ -250,7 +258,7 @@ def run_pipeline(data_dir, models_to_run, smoke_test=False, random_state=42, sta
     df_test_filtered, _ = load_parquet_optimized(test_path, class_mapping)
     df_test_filtered = drop_leakage_columns(df_test_filtered, label_col)
     
-    if stage == 2:
+    if stage == '2':
         df_val_filtered = df_val_filtered[df_val_filtered[label_col] != benign_idx]
         df_test_filtered = df_test_filtered[df_test_filtered[label_col] != benign_idx]
         
@@ -295,7 +303,7 @@ def run_pipeline(data_dir, models_to_run, smoke_test=False, random_state=42, sta
     df_train_balanced = drop_leakage_columns(df_train_balanced, label_col)
     
     df_train_balanced = df_train_balanced[~df_train_balanced[label_col].isin(ids_to_drop)]
-    if stage == 2:
+    if stage == '2':
         df_train_balanced = df_train_balanced[df_train_balanced[label_col] != benign_idx]
         
     df_train_balanced[label_col] = df_train_balanced[label_col].map(label_remap)
@@ -337,9 +345,9 @@ def run_pipeline(data_dir, models_to_run, smoke_test=False, random_state=42, sta
             except Exception:
                 pass
 
-        print(f"\n--- Training Adaptive Fuzzy {model_name} (Stage: {stage}, Mode: {fuzzy_mode}) ---")
+        print(f"\n--- Training Adaptive Fuzzy {model_name} ({stage_display}, Mode: {fuzzy_mode}) ---")
         
-        run_name = f"Fuzzy_{fuzzy_mode}_Stage{stage}_{model_name}_balanced"
+        run_name = f"Fuzzy_{fuzzy_mode}_{stage_label}_{model_name}_balanced"
         config = {
             "model": model_name,
             "stage": stage,
@@ -347,7 +355,7 @@ def run_pipeline(data_dir, models_to_run, smoke_test=False, random_state=42, sta
             "device": str(device),
             "num_classes": num_classes,
             "random_state": random_state,
-            "experiment_type": f"Fuzzy-Adaptive-{fuzzy_mode}-Stage{stage}"
+            "experiment_type": f"Fuzzy-Adaptive-{fuzzy_mode}-{stage_label}"
         }
         
 
@@ -357,7 +365,7 @@ def run_pipeline(data_dir, models_to_run, smoke_test=False, random_state=42, sta
         os.makedirs(model_plot_dir, exist_ok=True)
         
         learning_curve_path = os.path.join(
-            model_plot_dir, f"learning_curve_{fuzzy_mode}_stage{stage}.png"
+            model_plot_dir, f"learning_curve_{fuzzy_mode}_{stage_file_suffix}.png"
         ) if not smoke_test else None
         
         # Batch size management to avoid CUDA memory overflow on sequential recurrent nets
@@ -422,7 +430,7 @@ def run_pipeline(data_dir, models_to_run, smoke_test=False, random_state=42, sta
         train_epochs = epochs if not smoke_test else 1
         train_patience = patience if not smoke_test else 1
         checkpoint_path = os.path.join(
-            base_dir, 'outputs', 'models', f"checkpoint_Fuzzy_{fuzzy_mode}_Stage{stage}_{model_name}_balanced.pt"
+            base_dir, 'outputs', 'models', f"checkpoint_Fuzzy_{fuzzy_mode}_{stage_label}_{model_name}_balanced.pt"
         )
         model, history, training_time = train_pytorch_model(
             model, train_loader, val_loader, 
@@ -432,7 +440,7 @@ def run_pipeline(data_dir, models_to_run, smoke_test=False, random_state=42, sta
         )
         
         if learning_curve_path:
-            plot_learning_curves(history, learning_curve_path, f"Fuzzy_Stage{stage}_{model_name}", "balanced")
+            plot_learning_curves(history, learning_curve_path, f"Fuzzy_{stage_label}_{model_name}", "balanced")
             
         # Test Evaluation
         y_test_eval, y_pred_eval, y_prob_eval, latency = evaluate_pytorch_model(
@@ -440,21 +448,21 @@ def run_pipeline(data_dir, models_to_run, smoke_test=False, random_state=42, sta
         )
         
         if not smoke_test:
-            confusion_path = os.path.join(model_plot_dir, f"cm_{fuzzy_mode}_stage{stage}.png")
-            roc_path = os.path.join(model_plot_dir, f"roc_{fuzzy_mode}_stage{stage}.png")
-            pr_path = os.path.join(model_plot_dir, f"pr_{fuzzy_mode}_stage{stage}.png")
+            confusion_path = os.path.join(model_plot_dir, f"cm_{fuzzy_mode}_{stage_file_suffix}.png")
+            roc_path = os.path.join(model_plot_dir, f"roc_{fuzzy_mode}_{stage_file_suffix}.png")
+            pr_path = os.path.join(model_plot_dir, f"pr_{fuzzy_mode}_{stage_file_suffix}.png")
             
-            plot_confusion_matrix_heatmap(y_test_eval, y_pred_eval, class_names, confusion_path, f"Fuzzy_{fuzzy_mode}_Stage{stage}_{model_name}", "balanced")
-            plot_roc_pr_curves(y_test_eval, y_prob_eval, class_names, roc_path, pr_path, f"Fuzzy_{fuzzy_mode}_Stage{stage}_{model_name}", "balanced")
+            plot_confusion_matrix_heatmap(y_test_eval, y_pred_eval, class_names, confusion_path, f"Fuzzy_{fuzzy_mode}_{stage_label}_{model_name}", "balanced")
+            plot_roc_pr_curves(y_test_eval, y_prob_eval, class_names, roc_path, pr_path, f"Fuzzy_{fuzzy_mode}_{stage_label}_{model_name}", "balanced")
 
             
         # Save checkpoints
-        model_save_path = os.path.join(base_dir, 'outputs', 'models', f"Fuzzy_{fuzzy_mode}_Stage{stage}_{model_name}_balanced.pt")
+        model_save_path = os.path.join(base_dir, 'outputs', 'models', f"Fuzzy_{fuzzy_mode}_{stage_label}_{model_name}_balanced.pt")
         os.makedirs(os.path.dirname(model_save_path), exist_ok=True)
         torch.save(model.state_dict(), model_save_path)
-        print(f"[SAVE] Saved Fuzzy Stage {stage} {model_name} model to {model_save_path}")
+        print(f"[SAVE] Saved Fuzzy {stage_display} {model_name} model to {model_save_path}")
         
-        if stage == 2:
+        if stage == '2':
             print("\n--- Running End-to-End Cascade Evaluation ---")
             s1_model_path = os.path.join(base_dir, 'outputs', 'models', f"Fuzzy_{fuzzy_mode}_Stage1_{model_name}_balanced.pt")
             
@@ -575,7 +583,7 @@ def run_pipeline(data_dir, models_to_run, smoke_test=False, random_state=42, sta
         gc.collect()
         
         metrics = calculate_advanced_metrics(y_test_eval, y_pred_eval, y_prob_eval, num_classes)
-        print(f"Fuzzy Stage {stage} {model_name} Results | Acc: {metrics['accuracy']:.4f} | F1 Macro: {metrics['f1_macro']:.4f}")
+        print(f"Fuzzy {stage_display} {model_name} Results | Acc: {metrics['accuracy']:.4f} | F1 Macro: {metrics['f1_macro']:.4f}")
         
 
         
@@ -602,7 +610,7 @@ def run_pipeline(data_dir, models_to_run, smoke_test=False, random_state=42, sta
         gc.collect()
         
     print("\n=======================================================")
-    print(f" ALL ADAPTIVE FUZZY [{fuzzy_mode.upper()}] STAGE {stage} EXPERIMENTS COMPLETED!")
+    print(f" ALL ADAPTIVE FUZZY [{fuzzy_mode.upper()}] {stage_display.upper()} EXPERIMENTS COMPLETED!")
     print(f"Results recorded at: {csv_results_path}")
     print("=======================================================")
 
@@ -621,8 +629,10 @@ if __name__ == '__main__':
                         help="Comma-separated Adaptive Fuzzy models to train")
     parser.add_argument('--fuzzy_mode', type=str, default='input', choices=['none', 'input', 'extraction', 'model', 'output', 'attention', 'residual_gate', 'anfis', 'input_attention'],
                         help="Fuzzy integration position: 'none', 'input', 'extraction', 'model', 'output', 'attention', 'residual_gate', 'anfis', or 'input_attention'")
-    parser.add_argument('--stage', type=int, default=1, choices=[1, 2, 3],
-                        help="Classification stage: 1 (Binary), 2 (Multi-class attacks), or 3 (Direct Multi-class including Benign)")
+    parser.add_argument('--stage', type=str, default='1', choices=['1', '2', '3', '1stage'],
+                        help="Classification stage: 1 (Binary), 2 (Multi-class attacks), or 3/1stage (Direct Multi-class including Benign)")
+    parser.add_argument('--1stage', dest='one_stage', action='store_true',
+                        help="Run as 1-Stage classification (direct multi-class including Benign, overrides --stage)")
     parser.add_argument('--drop_centroids', action='store_true',
                         help="Drop KMeans distance columns")
     parser.add_argument('--epochs', type=int, default=50,
@@ -637,11 +647,15 @@ if __name__ == '__main__':
     args = parser.parse_args()
     models_to_run = [m.strip() for m in args.models.split(',')]
     
+    stage = args.stage
+    if args.one_stage:
+        stage = '1stage'
+        
     run_pipeline(
         data_dir=args.data_dir,
         models_to_run=models_to_run,
         smoke_test=args.smoke_test,
-        stage=args.stage,
+        stage=stage,
         drop_centroids=args.drop_centroids,
         fuzzy_mode=args.fuzzy_mode,
         epochs=args.epochs,
