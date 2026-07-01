@@ -374,7 +374,7 @@ def run_pipeline(data_dir, models_to_run, smoke_test=False, random_state=42, sta
         
         # Instantiate model dynamically
         if fuzzy_mode == 'anfis':
-            backbone_fuzzy_mode = 'input'
+            backbone_fuzzy_mode = 'extraction'
             if model_name == 'DNN':
                 backbone = FuzzyDNN(input_dim=input_dim, num_classes=num_classes, fuzzy_mode=backbone_fuzzy_mode)
                 backbone_out_dim = 64
@@ -461,7 +461,7 @@ def run_pipeline(data_dir, models_to_run, smoke_test=False, random_state=42, sta
             if os.path.exists(s1_model_path):
 
                 if fuzzy_mode == 'anfis':
-                    backbone_fuzzy_mode = 'input'
+                    backbone_fuzzy_mode = 'extraction'
                     if model_name == 'DNN':
                         s1_backbone = FuzzyDNN(input_dim=input_dim, num_classes=2, fuzzy_mode=backbone_fuzzy_mode)
                         backbone_out_dim = 64
@@ -619,8 +619,8 @@ if __name__ == '__main__':
     parser.add_argument('--smoke_test', action='store_true', help="Run quick smoke test check")
     parser.add_argument('--models', type=str, default='DNN,GRU,CNN1D,CNNLSTM,CNNGRU,AutoEncoder',
                         help="Comma-separated Adaptive Fuzzy models to train")
-    parser.add_argument('--fuzzy_mode', type=str, default='input', choices=['none', 'input', 'input_concat', 'model', 'output', 'attention', 'residual_gate', 'anfis', 'input_attention'],
-                        help="Fuzzy integration position: 'none', 'input', 'input_concat', 'model', 'output', 'attention', 'residual_gate', 'anfis', or 'input_attention'")
+    parser.add_argument('--fuzzy_mode', type=str, default='input', choices=['none', 'input', 'extraction', 'model', 'output', 'attention', 'residual_gate', 'anfis', 'input_attention'],
+                        help="Fuzzy integration position: 'none', 'input', 'extraction', 'model', 'output', 'attention', 'residual_gate', 'anfis', or 'input_attention'")
     parser.add_argument('--stage', type=int, default=1, choices=[1, 2, 3],
                         help="Classification stage: 1 (Binary), 2 (Multi-class attacks), or 3 (Direct Multi-class including Benign)")
     parser.add_argument('--drop_centroids', action='store_true',

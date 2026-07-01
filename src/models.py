@@ -22,12 +22,12 @@ class FuzzyDNN(nn.Module):
         self.fuzzy_mode = fuzzy_mode
         
         # 1. Đầu vào: Fuzzy hoặc Không Fuzzy
-        if fuzzy_mode in ('input', 'attention'):
+        if fuzzy_mode in ('extraction', 'attention'):
             self.fuzzy_in = FuzzyMembershipLayer(input_dim, num_rules)
             in_dim = input_dim * num_rules
             if fuzzy_mode == 'attention':
                 self.attn = FuzzySelfAttention(embed_dim=num_rules, num_heads=1)
-        elif fuzzy_mode == 'input_concat':
+        elif fuzzy_mode == 'input':
             self.fuzzy_in = FuzzyMembershipLayer(input_dim, num_rules, concat_original=True)
             in_dim = input_dim * num_rules + input_dim
         elif fuzzy_mode == 'input_attention':
@@ -130,9 +130,9 @@ class FuzzyGRU(nn.Module):
         super().__init__()
         self.fuzzy_mode = fuzzy_mode
         
-        if fuzzy_mode in ('input', 'attention'):
+        if fuzzy_mode in ('extraction', 'attention'):
             self.fuzzy_in = FuzzyMembershipLayer(input_dim, num_rules)
-        elif fuzzy_mode == 'input_concat':
+        elif fuzzy_mode == 'input':
             self.fuzzy_in = FuzzyMembershipLayer(input_dim, num_rules, concat_original=True)
         elif fuzzy_mode == 'input_attention':
             self.fuzzy_in = FuzzyInputAttentionLayer(input_dim, num_rules, num_heads=1)
@@ -207,10 +207,10 @@ class FuzzyCNN1D(nn.Module):
         super().__init__()
         self.fuzzy_mode = fuzzy_mode
         
-        if fuzzy_mode in ('input', 'attention'):
+        if fuzzy_mode in ('extraction', 'attention'):
             self.fuzzy_in = FuzzyMembershipLayer(input_dim, num_rules)
             conv_in_features = input_dim * num_rules
-        elif fuzzy_mode == 'input_concat':
+        elif fuzzy_mode == 'input':
             self.fuzzy_in = FuzzyMembershipLayer(input_dim, num_rules, concat_original=True)
             conv_in_features = input_dim * num_rules + input_dim
         elif fuzzy_mode == 'input_attention':
@@ -298,9 +298,9 @@ class FuzzyCNNLSTM(nn.Module):
         super().__init__()
         self.fuzzy_mode = fuzzy_mode
         
-        if fuzzy_mode in ('input', 'attention'):
+        if fuzzy_mode in ('extraction', 'attention'):
             self.fuzzy_in = FuzzyMembershipLayer(input_dim, num_rules)
-        elif fuzzy_mode == 'input_concat':
+        elif fuzzy_mode == 'input':
             self.fuzzy_in = FuzzyMembershipLayer(input_dim, num_rules, concat_original=True)
         elif fuzzy_mode == 'input_attention':
             self.fuzzy_in = FuzzyInputAttentionLayer(input_dim, num_rules, num_heads=1)
@@ -387,9 +387,9 @@ class FuzzyCNNGRU(nn.Module):
         super().__init__()
         self.fuzzy_mode = fuzzy_mode
         
-        if fuzzy_mode in ('input', 'attention'):
+        if fuzzy_mode in ('extraction', 'attention'):
             self.fuzzy_in = FuzzyMembershipLayer(input_dim, num_rules)
-        elif fuzzy_mode == 'input_concat':
+        elif fuzzy_mode == 'input':
             self.fuzzy_in = FuzzyMembershipLayer(input_dim, num_rules, concat_original=True)
         elif fuzzy_mode == 'input_attention':
             self.fuzzy_in = FuzzyInputAttentionLayer(input_dim, num_rules, num_heads=1)
@@ -477,12 +477,12 @@ class FuzzyAutoEncoderClassifier(nn.Module):
         super().__init__()
         self.fuzzy_mode = fuzzy_mode
         
-        if fuzzy_mode in ('input', 'attention'):
+        if fuzzy_mode in ('extraction', 'attention'):
             self.fuzzy_in = FuzzyMembershipLayer(input_dim, num_rules)
             enc_input_dim = input_dim * num_rules
             if fuzzy_mode == 'attention':
                 self.attn = FuzzySelfAttention(embed_dim=num_rules, num_heads=1)
-        elif fuzzy_mode == 'input_concat':
+        elif fuzzy_mode == 'input':
             self.fuzzy_in = FuzzyMembershipLayer(input_dim, num_rules, concat_original=True)
             enc_input_dim = input_dim * num_rules + input_dim
         elif fuzzy_mode == 'input_attention':

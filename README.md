@@ -17,8 +17,8 @@ Repo dùng chung cho nhóm nghiên cứu — tích hợp Fuzzy Logic thích ứn
 ## Chế độ Fuzzy (fuzzy_mode)
 
 - `none` — Không Fuzzy (baseline)
-- `input` — Fuzzy ở đầu vào
-- `input_concat` — Fuzzy + nối thêm đầu vào gốc
+- `input` — Fuzzy ở đầu vào (Fuzzy + nối thêm đầu vào gốc)
+- `extraction` — Trích xuất đặc trưng mờ ở đầu vào (chỉ dùng đặc trưng mờ)
 - `model` — Fuzzy GLU ở các lớp ẩn
 - `output` — Fuzzy ở lớp đầu ra
 - `attention` — Fuzzy + Self-Attention
