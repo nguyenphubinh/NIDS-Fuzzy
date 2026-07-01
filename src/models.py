@@ -14,7 +14,7 @@ class FuzzyDNN(nn.Module):
     Kiến trúc mạng nơ-ron sâu đa tầng (MLP) có khả năng tích hợp Fuzzy:
     - 'none':   Không có Fuzzy. Mạng DNN chuẩn.
     - 'input':  Tích hợp FuzzyMembershipLayer ở đầu vào.
-    - 'model':  Dùng FuzzyGLU ở các lớp ẩn thay vì chuẩn ReLU.
+    - 'glu':  Dùng FuzzyGLU ở các lớp ẩn thay vì chuẩn ReLU.
     - 'output': Dùng FuzzyRuleLayer giải mờ ở lớp phân loại cuối.
     """
     def __init__(self, input_dim, num_classes, fuzzy_mode='input', num_rules=3, dropout_rate=0.2):
@@ -48,7 +48,7 @@ class FuzzyDNN(nn.Module):
         self.bn3 = nn.BatchNorm1d(64)
         
         # Áp dụng FuzzyGLU hoặc Residual Gate hoặc Activation chuẩn
-        if fuzzy_mode == 'model':
+        if fuzzy_mode == 'glu':
             self.f_glu1 = FuzzyGLU(256)
             self.f_glu2 = FuzzyGLU(128)
             self.f_glu3 = FuzzyGLU(64)
@@ -81,7 +81,7 @@ class FuzzyDNN(nn.Module):
             
         # Lớp ẩn 1
         h1 = self.hidden1(x)
-        if self.fuzzy_mode == 'model':
+        if self.fuzzy_mode == 'glu':
             h1 = self.f_glu1(self.bn1(h1))
         else:
             h1 = F.relu(self.bn1(h1))
@@ -91,7 +91,7 @@ class FuzzyDNN(nn.Module):
         
         # Lớp ẩn 2
         h2 = self.hidden2(h1)
-        if self.fuzzy_mode == 'model':
+        if self.fuzzy_mode == 'glu':
             h2 = self.f_glu2(self.bn2(h2))
         else:
             h2 = F.relu(self.bn2(h2))
@@ -101,7 +101,7 @@ class FuzzyDNN(nn.Module):
         
         # Lớp ẩn 3
         h3 = self.hidden3(h2)
-        if self.fuzzy_mode == 'model':
+        if self.fuzzy_mode == 'glu':
             h3 = self.f_glu3(self.bn3(h3))
         else:
             h3 = F.relu(self.bn3(h3))
@@ -152,7 +152,7 @@ class FuzzyGRU(nn.Module):
         elif fuzzy_mode == 'residual_gate':
             self.res_block = FuzzyResidualBlock(gru_out_dim, gru_out_dim)
             
-        if fuzzy_mode == 'model':
+        if fuzzy_mode == 'glu':
             self.fc = nn.Sequential(
                 FuzzyGLU(gru_out_dim),
                 nn.Dropout(dropout_rate),
@@ -240,7 +240,7 @@ class FuzzyCNN1D(nn.Module):
         elif fuzzy_mode == 'residual_gate':
             self.res_block = FuzzyResidualBlock(flatten_dim, flatten_dim)
             
-        if fuzzy_mode == 'model':
+        if fuzzy_mode == 'glu':
             self.fc = nn.Sequential(
                 nn.Linear(flatten_dim, 128),
                 FuzzyGLU(128),
@@ -329,7 +329,7 @@ class FuzzyCNNLSTM(nn.Module):
         elif fuzzy_mode == 'residual_gate':
             self.res_block = FuzzyResidualBlock(lstm_out_dim, lstm_out_dim)
             
-        if fuzzy_mode == 'model':
+        if fuzzy_mode == 'glu':
             self.fc = nn.Sequential(
                 FuzzyGLU(lstm_out_dim),
                 nn.Dropout(dropout_rate),
@@ -418,7 +418,7 @@ class FuzzyCNNGRU(nn.Module):
         elif fuzzy_mode == 'residual_gate':
             self.res_block = FuzzyResidualBlock(gru_out_dim, gru_out_dim)
             
-        if fuzzy_mode == 'model':
+        if fuzzy_mode == 'glu':
             self.fc = nn.Sequential(
                 FuzzyGLU(gru_out_dim),
                 nn.Dropout(dropout_rate),
@@ -493,7 +493,7 @@ class FuzzyAutoEncoderClassifier(nn.Module):
             enc_input_dim = input_dim
             
         # Encoder
-        if fuzzy_mode == 'model':
+        if fuzzy_mode == 'glu':
             self.encoder = nn.Sequential(
                 nn.Linear(enc_input_dim, 128),
                 FuzzyGLU(128),

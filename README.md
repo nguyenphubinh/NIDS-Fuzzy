@@ -20,7 +20,7 @@ Repo dùng chung cho nhóm nghiên cứu — tích hợp Fuzzy Logic thích ứn
 - `none` — Không Fuzzy (baseline)
 - `input` — Fuzzy ở đầu vào (Fuzzy + nối thêm đầu vào gốc)
 - `extraction` — Trích xuất đặc trưng mờ ở đầu vào (chỉ dùng đặc trưng mờ)
-- `model` — Fuzzy GLU ở các lớp ẩn
+- `glu` — Fuzzy GLU ở các lớp ẩn
 - `output` — Fuzzy ở lớp đầu ra
 - `attention` — Fuzzy + Self-Attention
 - `residual_gate` — Fuzzy Residual Gate
@@ -72,8 +72,8 @@ python run_fuzzy_experiments.py --data_dir <ĐƯỜNG_DẪN_DATASET> --stage 2 -
 
 #### Chạy 1-stage (Phân loại toàn bộ các lớp trực tiếp bao gồm cả Benign)
 ```bash
-# Stage 3: Phân loại trực tiếp tất cả các lớp (Benign + Attacks) trong 1 model duy nhất
-python run_fuzzy_experiments.py --data_dir <ĐƯỜNG_DẪN_DATASET> --stage 3 --fuzzy_mode input --models DNN,GRU
+# 1-Stage: Phân loại trực tiếp tất cả các lớp (Benign + Attacks) trong 1 model duy nhất
+python run_fuzzy_experiments.py --data_dir <ĐƯỜNG_DẪN_DATASET> --1stage --fuzzy_mode input --models DNN,GRU
 ```
 
 #### Chạy thử nghiệm nhanh (Smoke Test)

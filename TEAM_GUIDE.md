@@ -151,7 +151,7 @@ Mỗi người có thể chạy song song các thực nghiệm khác nhau:
 | Thành viên | Công việc gợi ý |
 |------------|-----------------|
 | **Người 1** | `--fuzzy_mode input --stage 1` (Binary) & `--fuzzy_mode input --1stage` (1-stage) |
-| **Người 2** | `--fuzzy_mode attention --stage 1` & `--fuzzy_mode model --stage 2` |
+| **Người 2** | `--fuzzy_mode attention --stage 1` & `--fuzzy_mode glu --stage 2` |
 | **Người 3** | `--fuzzy_mode anfis --stage 1` & `--fuzzy_mode residual_gate --1stage` |
 
 Hoặc phân theo model:
