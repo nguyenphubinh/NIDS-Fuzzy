@@ -128,3 +128,43 @@ print(f"✓ Thư mục chạy hiện tại: {os.getcwd()}")
 
 * **Ưu điểm**: Hoạt động ngay lập tức trên mọi tài khoản Kaggle mới tạo mà không cần click chuột cấu hình Add-on. An toàn vì Token không bị lưu cứng vào code và tự động biến mất khi đóng Notebook.
 * **Cách dùng**: Khi chạy Cell này, một ô nhập liệu sẽ xuất hiện. Bạn chỉ cần nhấn `Ctrl+V` để dán Token (ghp_...) của bạn vào đó và nhấn `Enter`.
+* **Hạn chế**: Cách này **không tương thích** với tính năng **"Save Version" -> "Save & Run All (Commit)"** của Kaggle vì chế độ chạy ngầm này không hỗ trợ tương tác nhập liệu và sẽ bị treo (Timeout).
+
+---
+
+## Cách 3: Khai báo Token trực tiếp dưới dạng chuỗi (String) trong Code (Tốt nhất cho Save Version ngầm)
+
+Nếu bạn muốn sử dụng tính năng **Save & Run All (Commit)** để Notebook tự huấn luyện ngầm trên nhiều tài khoản Kaggle phụ mà không cần cấu hình nút Add-on Secrets thủ công, bạn có thể gán thẳng Token của bạn vào biến:
+
+```python
+import os
+import shutil
+
+# 1. Chuyển thư mục làm việc về /kaggle/working
+os.chdir('/kaggle/working')
+
+# 2. Khai báo trực tiếp Token (Chỉ áp dụng khi Kaggle Notebook là PRIVATE)
+github_username = "nguyenphubinh"
+github_token = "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"  # Điền Token của bạn ở đây
+repo_name = "NIDS-Fuzzy"
+
+# 3. Dọn dẹp thư mục cũ
+working_dir = "/kaggle/working"
+repo_dir = os.path.join(working_dir, repo_name)
+if os.path.exists(repo_dir):
+    shutil.rmtree(repo_dir)
+    print(f"✓ Đã dọn dẹp thư mục cũ tại: {repo_dir}")
+
+# 4. Clone repo sử dụng Token
+clone_url = f"https://{github_username}:{github_token}@github.com/{github_username}/{repo_name}.git"
+print("Đang tải mã nguồn mới nhất từ GitHub...")
+os.system(f"git clone {clone_url} {repo_dir}")
+print("✓ Đồng bộ mã nguồn thành công!")
+
+# 5. Chuyển vào thư mục dự án
+os.chdir(repo_dir)
+print(f"✓ Thư mục chạy hiện tại: {os.getcwd()}")
+```
+
+> [!CAUTION]
+> Bạn chỉ được sử dụng Cách 3 khi **đảm bảo chắc chắn rằng Kaggle Notebook của bạn đang để ở chế độ PRIVATE** (Chỉ mình bạn xem được). Tuyệt đối không để lộ Token ra công chúng nếu bạn chuyển Notebook sang chế độ PUBLIC.
