@@ -5,7 +5,6 @@ scikit-learn
 pyarrow
 matplotlib
 seaborn
-lightgbm
 hdbscan
 imbalanced-learn
 tabulate

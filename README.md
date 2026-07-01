@@ -34,19 +34,15 @@ NIDS-Fuzzy/
 ├── requirements.txt            # Dependencies
 ├── TEAM_GUIDE.md               # Hướng dẫn chi tiết cho nhóm
 │
-├── src/                        # Module chung
-│   ├── preprocessing.py        # Load metadata, filter classes
-│   ├── train.py                # Metrics calculation
-│   └── utils.py                # Plotting, CSV logging
-│
-├── src_sota/                   # Training engine
-│   └── train.py                # Train loop, evaluation, checkpoint
-│
-└── src_fuzzy2/                 # Fuzzy2 Adaptive models
-    ├── layers.py               # FuzzyMembershipLayer, FuzzyRuleLayer, ANFIS, etc.
-    ├── models.py               # 7 mô hình Fuzzy
-    ├── preprocessing.py        # Fuzzification
-    └── postprocessing.py       # FuzzyDecisionRefiner
+└── src/                        # Toàn bộ source code
+    ├── __init__.py              # Package docs
+    ├── preprocessing.py         # Load metadata, filter classes
+    ├── utils.py                 # Setup directories, CSV logging, plotting
+    ├── metrics.py               # Advanced metrics (Accuracy, F1, AUC, FPR, FNR)
+    ├── trainer.py               # Training loop, evaluation, dataloader, checkpoint
+    ├── layers.py                # Fuzzy layers (Gaussian, ANFIS, GLU, Attention, etc.)
+    ├── models.py                # 7 Fuzzy models (DNN, GRU, CNN1D, CNN-LSTM, ...)
+    └── postprocessing.py        # FuzzyDecisionRefiner
 ```
 
 ## Cách sử dụng nhanh
