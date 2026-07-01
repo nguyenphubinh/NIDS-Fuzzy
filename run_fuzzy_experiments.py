@@ -586,8 +586,8 @@ if __name__ == '__main__':
     parser.add_argument('--smoke_test', action='store_true', help="Run quick smoke test check")
     parser.add_argument('--models', type=str, default='DNN,GRU,CNN1D,CNNLSTM,CNNGRU,AutoEncoder',
                         help="Comma-separated Adaptive Fuzzy models to train")
-    parser.add_argument('--fuzzy_mode', type=str, default='input', choices=['none', 'input', 'extraction', 'glu', 'output', 'attention', 'residual_gate', 'anfis', 'input_attention'],
-                        help="Fuzzy integration position: 'none', 'input', 'extraction', 'glu', 'output', 'attention', 'residual_gate', 'anfis', or 'input_attention'")
+    parser.add_argument('--fuzzy_mode', type=str, default='input', choices=['none', 'input', 'extraction', 'glu', 'output', 'attention', 'residual_gate', 'anfis', 'extraction_attention'],
+                        help="Fuzzy integration position: 'none', 'input', 'extraction', 'glu', 'output', 'attention', 'residual_gate', 'anfis', or 'extraction_attention'")
     parser.add_argument('--stage', type=str, default='1', choices=['1', '2', '3', '1stage'],
                         help="Classification stage: 1 (Binary), 2 (Multi-class attacks), or 3/1stage (Direct Multi-class including Benign)")
     parser.add_argument('--1stage', dest='one_stage', action='store_true',

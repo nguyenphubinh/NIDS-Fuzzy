@@ -25,7 +25,7 @@ Repo dùng chung cho nhóm nghiên cứu — tích hợp Fuzzy Logic thích ứn
 - `attention` — Fuzzy + Self-Attention
 - `residual_gate` — Fuzzy Residual Gate
 - `anfis` — ANFIS toàn phần
-- `input_attention` — Fuzzy Input Attention
+- `extraction_attention` — Fuzzy Extraction Attention
 
 ## Cấu trúc thư mục
 
