@@ -126,3 +126,6 @@ outputs/
 - Setup Kaggle Notebook để chạy với GPU
 - Quy trình commit/push code
 - Phân chia công việc nhóm
+
+Đọc [ADD_MODEL_GUIDE.md](ADD_MODEL_GUIDE.md) để biết cách:
+- Phát triển và tích hợp kiến trúc mô hình học sâu mới thông qua Model Registry.
