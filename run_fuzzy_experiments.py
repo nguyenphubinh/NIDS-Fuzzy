@@ -40,7 +40,7 @@ def drop_leakage_columns(df, label_col):
 
 def run_pipeline(data_dir, models_to_run, smoke_test=False, random_state=42, stage=1, drop_centroids=False, fuzzy_mode='input', epochs=50, patience=99999, subsample=1.0, anfis_rules=512):
     """
-    Orchestration loop to run Fuzzy2 Adaptive models experiments on pre-balanced datasets.
+    Orchestration loop to run Fuzzy Adaptive models experiments on pre-balanced datasets.
     Supports Stage 1 (Binary Classification) and Stage 2 (Multi-class over Attacks).
     """
     device = get_device()
@@ -57,11 +57,11 @@ def run_pipeline(data_dir, models_to_run, smoke_test=False, random_state=42, sta
             cleaned_models.append(m)
     models_to_run = cleaned_models
     
-    print(f"Using ADAPTIVE FUZZY2 Stage {stage} compute device: {device} | Drop Centroids: {drop_centroids} | Fuzzy Mode: {fuzzy_mode}")
+    print(f"Using ADAPTIVE FUZZY Stage {stage} compute device: {device} | Drop Centroids: {drop_centroids} | Fuzzy Mode: {fuzzy_mode}")
     
     base_dir = os.path.dirname(os.path.abspath(__file__))
     setup_directories(base_dir)
-    csv_results_path = os.path.join(base_dir, 'outputs', 'logs', f'results_comparison_fuzzy2_{fuzzy_mode}_stage{stage}.csv')
+    csv_results_path = os.path.join(base_dir, 'outputs', 'logs', f'results_comparison_fuzzy_{fuzzy_mode}_stage{stage}.csv')
     
     # Setup dataset filenames based on stage and availability
     if stage == 2:
@@ -88,7 +88,7 @@ def run_pipeline(data_dir, models_to_run, smoke_test=False, random_state=42, sta
     print(f"Selected test path: {test_path}")
     
     if not os.path.exists(train_path):
-        # Mầm fallback cục bộ nếu chạy debug tại máy người dùng mà chưa tải kaggle dataset về
+        # Máº§m fallback cá»¥c bá»™ náº¿u cháº¡y debug táº¡i mÃ¡y ngÆ°á»i dÃ¹ng mÃ  chÆ°a táº£i kaggle dataset vá»
         local_fallback = os.path.join(base_dir, train_filename)
         if os.path.exists(local_fallback):
             train_path = local_fallback
@@ -204,7 +204,7 @@ def run_pipeline(data_dir, models_to_run, smoke_test=False, random_state=42, sta
         else:
             class_names = [f"Class {idx}" for idx in range(num_classes)]
             
-    print(f"Active classes for Fuzzy2 Stage {stage}: {num_classes} classes")
+    print(f"Active classes for Fuzzy Stage {stage}: {num_classes} classes")
     print(f"Class names: {class_names}")
     
     del y_train_raw, labels_table
@@ -298,16 +298,16 @@ def run_pipeline(data_dir, models_to_run, smoke_test=False, random_state=42, sta
                 df_done = pd.read_csv(csv_results_path)
                 already_done = df_done[df_done['model_name'] == model_name]
                 if len(already_done) > 0:
-                    print(f"\n[SKIP] Adaptive Fuzzy2 {model_name} (Stage {stage}) already exists in CSV results.")
+                    print(f"\n[SKIP] Adaptive Fuzzy {model_name} (Stage {stage}) already exists in CSV results.")
                     del df_done
                     continue
                 del df_done
             except Exception:
                 pass
 
-        print(f"\n--- Training Adaptive Fuzzy2 {model_name} (Stage: {stage}, Mode: {fuzzy_mode}) ---")
+        print(f"\n--- Training Adaptive Fuzzy {model_name} (Stage: {stage}, Mode: {fuzzy_mode}) ---")
         
-        run_name = f"Fuzzy2_{fuzzy_mode}_Stage{stage}_{model_name}_balanced"
+        run_name = f"Fuzzy_{fuzzy_mode}_Stage{stage}_{model_name}_balanced"
         config = {
             "model": model_name,
             "stage": stage,
@@ -315,12 +315,12 @@ def run_pipeline(data_dir, models_to_run, smoke_test=False, random_state=42, sta
             "device": str(device),
             "num_classes": num_classes,
             "random_state": random_state,
-            "experiment_type": f"Fuzzy2-Adaptive-{fuzzy_mode}-Stage{stage}"
+            "experiment_type": f"Fuzzy-Adaptive-{fuzzy_mode}-Stage{stage}"
         }
         
 
         
-        # Tạo thư mục plot riêng cho từng model
+        # Táº¡o thÆ° má»¥c plot riÃªng cho tá»«ng model
         model_plot_dir = os.path.join(base_dir, 'outputs', 'plots', model_name)
         os.makedirs(model_plot_dir, exist_ok=True)
         
@@ -362,7 +362,7 @@ def run_pipeline(data_dir, models_to_run, smoke_test=False, random_state=42, sta
                 backbone = FuzzyAutoEncoderClassifier(input_dim=input_dim, num_classes=num_classes, fuzzy_mode=backbone_fuzzy_mode)
                 backbone_out_dim = 32
             else:
-                raise ValueError(f"Unknown Fuzzy2 backbone model: {model_name}")
+                raise ValueError(f"Unknown Fuzzy backbone model: {model_name}")
                 
             model = FuzzyANFISModel(
                 backbone_model=backbone,
@@ -385,12 +385,12 @@ def run_pipeline(data_dir, models_to_run, smoke_test=False, random_state=42, sta
             elif model_name == 'AutoEncoder':
                 model = FuzzyAutoEncoderClassifier(input_dim=input_dim, num_classes=num_classes, fuzzy_mode=fuzzy_mode)
             else:
-                raise ValueError(f"Unknown Fuzzy2 model name: {model_name}")
+                raise ValueError(f"Unknown Fuzzy model name: {model_name}")
             
         train_epochs = epochs if not smoke_test else 1
         train_patience = patience if not smoke_test else 1
         checkpoint_path = os.path.join(
-            base_dir, 'outputs', 'models', f"checkpoint_Fuzzy2_{fuzzy_mode}_Stage{stage}_{model_name}_balanced.pt"
+            base_dir, 'outputs', 'models', f"checkpoint_Fuzzy_{fuzzy_mode}_Stage{stage}_{model_name}_balanced.pt"
         )
         model, history, training_time = train_pytorch_model(
             model, train_loader, val_loader, 
@@ -400,7 +400,7 @@ def run_pipeline(data_dir, models_to_run, smoke_test=False, random_state=42, sta
         )
         
         if learning_curve_path:
-            plot_learning_curves(history, learning_curve_path, f"Fuzzy2_Stage{stage}_{model_name}", "balanced")
+            plot_learning_curves(history, learning_curve_path, f"Fuzzy_Stage{stage}_{model_name}", "balanced")
             
         # Test Evaluation
         y_test_eval, y_pred_eval, y_prob_eval, latency = evaluate_pytorch_model(
@@ -412,19 +412,19 @@ def run_pipeline(data_dir, models_to_run, smoke_test=False, random_state=42, sta
             roc_path = os.path.join(model_plot_dir, f"roc_{fuzzy_mode}_stage{stage}.png")
             pr_path = os.path.join(model_plot_dir, f"pr_{fuzzy_mode}_stage{stage}.png")
             
-            plot_confusion_matrix_heatmap(y_test_eval, y_pred_eval, class_names, confusion_path, f"Fuzzy2_{fuzzy_mode}_Stage{stage}_{model_name}", "balanced")
-            plot_roc_pr_curves(y_test_eval, y_prob_eval, class_names, roc_path, pr_path, f"Fuzzy2_{fuzzy_mode}_Stage{stage}_{model_name}", "balanced")
+            plot_confusion_matrix_heatmap(y_test_eval, y_pred_eval, class_names, confusion_path, f"Fuzzy_{fuzzy_mode}_Stage{stage}_{model_name}", "balanced")
+            plot_roc_pr_curves(y_test_eval, y_prob_eval, class_names, roc_path, pr_path, f"Fuzzy_{fuzzy_mode}_Stage{stage}_{model_name}", "balanced")
 
             
         # Save checkpoints
-        model_save_path = os.path.join(base_dir, 'outputs', 'models', f"Fuzzy2_{fuzzy_mode}_Stage{stage}_{model_name}_balanced.pt")
+        model_save_path = os.path.join(base_dir, 'outputs', 'models', f"Fuzzy_{fuzzy_mode}_Stage{stage}_{model_name}_balanced.pt")
         os.makedirs(os.path.dirname(model_save_path), exist_ok=True)
         torch.save(model.state_dict(), model_save_path)
-        print(f"[SAVE] Saved Fuzzy2 Stage {stage} {model_name} model to {model_save_path}")
+        print(f"[SAVE] Saved Fuzzy Stage {stage} {model_name} model to {model_save_path}")
         
         if stage == 2:
             print("\n--- Running End-to-End Cascade Evaluation ---")
-            s1_model_path = os.path.join(base_dir, 'outputs', 'models', f"Fuzzy2_{fuzzy_mode}_Stage1_{model_name}_balanced.pt")
+            s1_model_path = os.path.join(base_dir, 'outputs', 'models', f"Fuzzy_{fuzzy_mode}_Stage1_{model_name}_balanced.pt")
             
             if os.path.exists(s1_model_path):
 
@@ -530,7 +530,7 @@ def run_pipeline(data_dir, models_to_run, smoke_test=False, random_state=42, sta
                 
                 if not smoke_test:
                     cm_path = os.path.join(model_plot_dir, f"cm_cascade_15_classes_{fuzzy_mode}.png")
-                    plot_confusion_matrix_heatmap(y_test_eval, y_pred_eval, class_names, cm_path, f"Cascade Fuzzy2 {model_name}", "balanced")
+                    plot_confusion_matrix_heatmap(y_test_eval, y_pred_eval, class_names, cm_path, f"Cascade Fuzzy {model_name}", "balanced")
                     print(f"Saved 15-class Confusion Matrix to {cm_path}")
             else:
                 print(f"[WARNING] Stage 1 model not found ({s1_model_path}). Falling back to 14-class standalone test.")
@@ -543,7 +543,7 @@ def run_pipeline(data_dir, models_to_run, smoke_test=False, random_state=42, sta
         gc.collect()
         
         metrics = calculate_advanced_metrics(y_test_eval, y_pred_eval, y_prob_eval, num_classes)
-        print(f"Fuzzy2 Stage {stage} {model_name} Results | Acc: {metrics['accuracy']:.4f} | F1 Macro: {metrics['f1_macro']:.4f}")
+        print(f"Fuzzy Stage {stage} {model_name} Results | Acc: {metrics['accuracy']:.4f} | F1 Macro: {metrics['f1_macro']:.4f}")
         
 
         
@@ -570,12 +570,12 @@ def run_pipeline(data_dir, models_to_run, smoke_test=False, random_state=42, sta
         gc.collect()
         
     print("\n=======================================================")
-    print(f" ALL ADAPTIVE FUZZY2 [{fuzzy_mode.upper()}] STAGE {stage} EXPERIMENTS COMPLETED!")
+    print(f" ALL ADAPTIVE FUZZY [{fuzzy_mode.upper()}] STAGE {stage} EXPERIMENTS COMPLETED!")
     print(f"Results recorded at: {csv_results_path}")
     print("=======================================================")
 
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser(description="NIDS Adaptive Fuzzy2 Deep Learning Experiment Pipeline")
+    parser = argparse.ArgumentParser(description="NIDS Adaptive Fuzzy Deep Learning Experiment Pipeline")
     
     default_data_dir = '/kaggle/input/datasets/nguyennhuwz/nf-v3-process-balanced'
     if not os.path.exists(default_data_dir):
@@ -586,7 +586,7 @@ if __name__ == '__main__':
     parser.add_argument('--data_dir', type=str, default=default_data_dir, help="Directory containing balanced parquet files")
     parser.add_argument('--smoke_test', action='store_true', help="Run quick smoke test check")
     parser.add_argument('--models', type=str, default='DNN,GRU,CNN1D,CNNLSTM,CNNGRU,AutoEncoder',
-                        help="Comma-separated Adaptive Fuzzy2 models to train")
+                        help="Comma-separated Adaptive Fuzzy models to train")
     parser.add_argument('--fuzzy_mode', type=str, default='input', choices=['none', 'input', 'input_concat', 'model', 'output', 'attention', 'residual_gate', 'anfis', 'input_attention'],
                         help="Fuzzy integration position: 'none', 'input', 'input_concat', 'model', 'output', 'attention', 'residual_gate', 'anfis', or 'input_attention'")
     parser.add_argument('--stage', type=int, default=1, choices=[1, 2],

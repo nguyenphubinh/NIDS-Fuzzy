@@ -1,21 +1,21 @@
-# Hướng dẫn Nhóm: Clone, Setup & Chạy Thực nghiệm
+# HÆ°á»›ng dáº«n NhÃ³m: Clone, Setup & Cháº¡y Thá»±c nghiá»‡m
 
-Tài liệu hướng dẫn chi tiết cho **tất cả thành viên nhóm** để clone repo, thiết lập môi trường, và chạy thực nghiệm Fuzzy2 trên Kaggle hoặc máy tính cá nhân.
+TÃ i liá»‡u hÆ°á»›ng dáº«n chi tiáº¿t cho **táº¥t cáº£ thÃ nh viÃªn nhÃ³m** Ä‘á»ƒ clone repo, thiáº¿t láº­p mÃ´i trÆ°á»ng, vÃ  cháº¡y thá»±c nghiá»‡m Fuzzy trÃªn Kaggle hoáº·c mÃ¡y tÃ­nh cÃ¡ nhÃ¢n.
 
 ---
 
-## 1. Chuẩn bị Git (chỉ làm 1 lần)
+## 1. Chuáº©n bá»‹ Git (chá»‰ lÃ m 1 láº§n)
 
-### 1.1 Cài đặt Git
-Tải và cài đặt từ [git-scm.com](https://git-scm.com/).
+### 1.1 CÃ i Ä‘áº·t Git
+Táº£i vÃ  cÃ i Ä‘áº·t tá»« [git-scm.com](https://git-scm.com/).
 
-### 1.2 Cấu hình thông tin cá nhân
+### 1.2 Cáº¥u hÃ¬nh thÃ´ng tin cÃ¡ nhÃ¢n
 ```bash
-git config --global user.name "Tên_Đăng_Nhập_GitHub"
+git config --global user.name "TÃªn_ÄÄƒng_Nháº­p_GitHub"
 git config --global user.email "email_cua_ban@example.com"
 ```
 
-### 1.3 Clone repo về máy
+### 1.3 Clone repo vá» mÃ¡y
 ```bash
 git clone https://github.com/<GITHUB_USERNAME>/NIDS-Fuzzy.git
 cd NIDS-Fuzzy
@@ -23,20 +23,20 @@ cd NIDS-Fuzzy
 
 ---
 
-## 2. Chạy trên Kaggle Notebook (Khuyến nghị — có GPU miễn phí)
+## 2. Cháº¡y trÃªn Kaggle Notebook (Khuyáº¿n nghá»‹ â€” cÃ³ GPU miá»…n phÃ­)
 
-### 2.1 Cấu hình Kaggle Secrets
-Tại Kaggle Notebook, vào **Add-ons → Secrets** và thêm:
+### 2.1 Cáº¥u hÃ¬nh Kaggle Secrets
+Táº¡i Kaggle Notebook, vÃ o **Add-ons â†’ Secrets** vÃ  thÃªm:
 
 | Label | Value |
 |-------|-------|
-| `GITHUB_USERNAME` | Tên đăng nhập GitHub của người sở hữu repo |
-| `GITHUB_TOKEN` | Personal Access Token (xem mục 3 bên dưới) |
+| `GITHUB_USERNAME` | TÃªn Ä‘Äƒng nháº­p GitHub cá»§a ngÆ°á»i sá»Ÿ há»¯u repo |
+| `GITHUB_TOKEN` | Personal Access Token (xem má»¥c 3 bÃªn dÆ°á»›i) |
 
-> **Lưu ý**: Bật **Internet on** tại **Session options**.
+> **LÆ°u Ã½**: Báº­t **Internet on** táº¡i **Session options**.
 
-### 2.2 Cell 1 — Clone code mới nhất từ GitHub
-Dán đoạn code sau vào **Cell đầu tiên** của Kaggle Notebook:
+### 2.2 Cell 1 â€” Clone code má»›i nháº¥t tá»« GitHub
+DÃ¡n Ä‘oáº¡n code sau vÃ o **Cell Ä‘áº§u tiÃªn** cá»§a Kaggle Notebook:
 
 ```python
 import os
@@ -46,42 +46,42 @@ from kaggle_secrets import UserSecretsClient
 # Reset working directory
 os.chdir('/kaggle/working')
 
-# Nạp thông tin bảo mật
+# Náº¡p thÃ´ng tin báº£o máº­t
 user_secrets = UserSecretsClient()
 github_token = user_secrets.get_secret("GITHUB_TOKEN")
 github_username = user_secrets.get_secret("GITHUB_USERNAME")
 repo_name = "NIDS-Fuzzy"
 
-# Làm sạch thư mục cũ
+# LÃ m sáº¡ch thÆ° má»¥c cÅ©
 working_dir = "/kaggle/working"
 repo_dir = os.path.join(working_dir, repo_name)
 if os.path.exists(repo_dir):
     shutil.rmtree(repo_dir)
-    print("✓ Cleaned up old repository directory.")
+    print("âœ“ Cleaned up old repository directory.")
 
-# Clone code mới nhất
+# Clone code má»›i nháº¥t
 clone_url = f"https://{github_username}:{github_token}@github.com/{github_username}/{repo_name}.git"
 print("Downloading the latest code from GitHub...")
 os.system(f"git clone {clone_url} {repo_dir}")
-print("✓ Code synchronized successfully!")
+print("âœ“ Code synchronized successfully!")
 
-# Chuyển working directory
+# Chuyá»ƒn working directory
 os.chdir(repo_dir)
-print(f"✓ Current working directory: {os.getcwd()}")
+print(f"âœ“ Current working directory: {os.getcwd()}")
 ```
 
-### 2.3 Cell 2 — Cài dependencies & Chạy thực nghiệm
+### 2.3 Cell 2 â€” CÃ i dependencies & Cháº¡y thá»±c nghiá»‡m
 
 ```python
-# Cài thư viện bổ trợ
+# CÃ i thÆ° viá»‡n bá»• trá»£
 !pip install -q hdbscan tabulate
 
-# === CHẠY THỰC NGHIỆM ===
-# Thay <ĐƯỜNG_DẪN_DATASET> bằng đường dẫn dataset trên Kaggle
-# Ví dụ: /kaggle/input/nf-v3-process-balanced
+# === CHáº Y THá»°C NGHIá»†M ===
+# Thay <ÄÆ¯á»œNG_DáºªN_DATASET> báº±ng Ä‘Æ°á»ng dáº«n dataset trÃªn Kaggle
+# VÃ­ dá»¥: /kaggle/input/nf-v3-process-balanced
 
 # Stage 1 - Binary Classification
-!python run_fuzzy2_experiments.py \
+!python run_fuzzy_experiments.py \
     --data_dir "/kaggle/input/nf-v3-process-balanced" \
     --stage 1 \
     --fuzzy_mode input \
@@ -89,7 +89,7 @@ print(f"✓ Current working directory: {os.getcwd()}")
     --epochs 50
 
 # Stage 2 - Multi-class Attack Classification  
-!python run_fuzzy2_experiments.py \
+!python run_fuzzy_experiments.py \
     --data_dir "/kaggle/input/nf-v3-process-balanced" \
     --stage 2 \
     --fuzzy_mode input \
@@ -97,90 +97,90 @@ print(f"✓ Current working directory: {os.getcwd()}")
     --epochs 50
 ```
 
-> **Mẹo**: Mỗi thành viên có thể chạy **khác fuzzy_mode** hoặc **khác models** để chia nhau thực nghiệm!
+> **Máº¹o**: Má»—i thÃ nh viÃªn cÃ³ thá»ƒ cháº¡y **khÃ¡c fuzzy_mode** hoáº·c **khÃ¡c models** Ä‘á»ƒ chia nhau thá»±c nghiá»‡m!
 
 ---
 
-## 3. Tạo GitHub Personal Access Token (PAT)
+## 3. Táº¡o GitHub Personal Access Token (PAT)
 
-Nếu repo là **Public**, bạn có thể clone bình thường mà không cần Token. Nhưng để push code hoặc clone nhanh trên Kaggle:
+Náº¿u repo lÃ  **Public**, báº¡n cÃ³ thá»ƒ clone bÃ¬nh thÆ°á»ng mÃ  khÃ´ng cáº§n Token. NhÆ°ng Ä‘á»ƒ push code hoáº·c clone nhanh trÃªn Kaggle:
 
-1. Vào GitHub → **Settings** → **Developer settings** → **Personal access tokens** → **Tokens (classic)**
+1. VÃ o GitHub â†’ **Settings** â†’ **Developer settings** â†’ **Personal access tokens** â†’ **Tokens (classic)**
 2. **Generate new token (classic)**
-3. Cấu hình:
+3. Cáº¥u hÃ¬nh:
    - **Note**: `Kaggle-NIDS-Token`
-   - **Expiration**: `90 days` hoặc `No expiration`
-   - **Scopes**: Tích chọn `repo`
-4. Nhấn **Generate token** và **lưu lại token** (`ghp_...`).
+   - **Expiration**: `90 days` hoáº·c `No expiration`
+   - **Scopes**: TÃ­ch chá»n `repo`
+4. Nháº¥n **Generate token** vÃ  **lÆ°u láº¡i token** (`ghp_...`).
 
 ---
 
-## 4. Quy trình Cập nhật Code (Hàng ngày)
+## 4. Quy trÃ¬nh Cáº­p nháº­t Code (HÃ ng ngÃ y)
 
-### Khi bạn sửa code ở máy cá nhân:
+### Khi báº¡n sá»­a code á»Ÿ mÃ¡y cÃ¡ nhÃ¢n:
 ```bash
 git add .
-git commit -m "feat: thêm mô hình FuzzyXYZ mới"
+git commit -m "feat: thÃªm mÃ´ hÃ¬nh FuzzyXYZ má»›i"
 git push origin main
 ```
 
-### Khi muốn lấy code mới nhất từ nhóm:
+### Khi muá»‘n láº¥y code má»›i nháº¥t tá»« nhÃ³m:
 ```bash
 git pull origin main
 ```
 
-### Trên Kaggle Notebook:
-Chỉ cần **chạy lại Cell 1** → code mới nhất được tải về tự động.
+### TrÃªn Kaggle Notebook:
+Chá»‰ cáº§n **cháº¡y láº¡i Cell 1** â†’ code má»›i nháº¥t Ä‘Æ°á»£c táº£i vá» tá»± Ä‘á»™ng.
 
 ---
 
-## 5. Phân chia Công việc Nhóm (Gợi ý)
+## 5. PhÃ¢n chia CÃ´ng viá»‡c NhÃ³m (Gá»£i Ã½)
 
-Mỗi người có thể chạy song song các thực nghiệm khác nhau:
+Má»—i ngÆ°á»i cÃ³ thá»ƒ cháº¡y song song cÃ¡c thá»±c nghiá»‡m khÃ¡c nhau:
 
-| Thành viên | Công việc gợi ý |
+| ThÃ nh viÃªn | CÃ´ng viá»‡c gá»£i Ã½ |
 |------------|-----------------|
-| **Người 1** | `--fuzzy_mode input --stage 1` + `--fuzzy_mode input --stage 2` |
-| **Người 2** | `--fuzzy_mode attention --stage 1` + `--fuzzy_mode model --stage 2` |
-| **Người 3** | `--fuzzy_mode anfis --stage 1` + `--fuzzy_mode residual_gate --stage 2` |
+| **NgÆ°á»i 1** | `--fuzzy_mode input --stage 1` + `--fuzzy_mode input --stage 2` |
+| **NgÆ°á»i 2** | `--fuzzy_mode attention --stage 1` + `--fuzzy_mode model --stage 2` |
+| **NgÆ°á»i 3** | `--fuzzy_mode anfis --stage 1` + `--fuzzy_mode residual_gate --stage 2` |
 
-Hoặc phân theo model:
+Hoáº·c phÃ¢n theo model:
 
-| Thành viên | Models |
+| ThÃ nh viÃªn | Models |
 |------------|--------|
-| **Người 1** | `--models DNN,GRU` |
-| **Người 2** | `--models CNN1D,CNNLSTM` |
-| **Người 3** | `--models CNNGRU,AutoEncoder` |
+| **NgÆ°á»i 1** | `--models DNN,GRU` |
+| **NgÆ°á»i 2** | `--models CNN1D,CNNLSTM` |
+| **NgÆ°á»i 3** | `--models CNNGRU,AutoEncoder` |
 
-> **Quan trọng**: Kết quả CSV sẽ tự động ghi vào `outputs/logs/`. Mỗi người sau khi chạy xong hãy tải file CSV kết quả về và chia sẻ với nhóm.
+> **Quan trá»ng**: Káº¿t quáº£ CSV sáº½ tá»± Ä‘á»™ng ghi vÃ o `outputs/logs/`. Má»—i ngÆ°á»i sau khi cháº¡y xong hÃ£y táº£i file CSV káº¿t quáº£ vá» vÃ  chia sáº» vá»›i nhÃ³m.
 
 ---
 
-## 6. Xử lý Lỗi Thường Gặp
+## 6. Xá»­ lÃ½ Lá»—i ThÆ°á»ng Gáº·p
 
-| Lỗi | Giải pháp |
+| Lá»—i | Giáº£i phÃ¡p |
 |-----|-----------|
-| `FileNotFoundError: Missing train dataset` | Kiểm tra `--data_dir` có đúng đường dẫn dataset không |
-| `CUDA out of memory` | Giảm batch_size trong code hoặc dùng `--subsample 0.5` |
-| `ModuleNotFoundError: No module named 'hdbscan'` | Chạy `pip install hdbscan` |
-| `ImportError: lightgbm` | Chạy `pip install lightgbm` |
-| Git push bị rejected | Chạy `git pull origin main` trước, giải quyết conflict rồi push lại |
+| `FileNotFoundError: Missing train dataset` | Kiá»ƒm tra `--data_dir` cÃ³ Ä‘Ãºng Ä‘Æ°á»ng dáº«n dataset khÃ´ng |
+| `CUDA out of memory` | Giáº£m batch_size trong code hoáº·c dÃ¹ng `--subsample 0.5` |
+| `ModuleNotFoundError: No module named 'hdbscan'` | Cháº¡y `pip install hdbscan` |
+| `ImportError: lightgbm` | Cháº¡y `pip install lightgbm` |
+| Git push bá»‹ rejected | Cháº¡y `git pull origin main` trÆ°á»›c, giáº£i quyáº¿t conflict rá»“i push láº¡i |
 
 ---
 
-## 7. Cấu trúc Dataset Cần Có
+## 7. Cáº¥u trÃºc Dataset Cáº§n CÃ³
 
-Script mong đợi các file parquet sau trong `--data_dir`:
+Script mong Ä‘á»£i cÃ¡c file parquet sau trong `--data_dir`:
 
 **Stage 1** (Binary Classification):
 - `train_s1_balanced.parquet`
-- `val_balanced.parquet` (hoặc `val_processed.parquet` hoặc `test_balanced.parquet`)
-- `test_balanced.parquet` (hoặc `test_processed.parquet`)
+- `val_balanced.parquet` (hoáº·c `val_processed.parquet` hoáº·c `test_balanced.parquet`)
+- `test_balanced.parquet` (hoáº·c `test_processed.parquet`)
 
 **Stage 2** (Multi-class):
 - `train_s2_balanced.parquet`
-- (val và test giống Stage 1)
+- (val vÃ  test giá»‘ng Stage 1)
 
-**Metadata** (tùy chọn):
-- `class_mapping.pkl` — Mapping tên lớp → ID
-- `class_weights.json` — Trọng số các lớp
+**Metadata** (tÃ¹y chá»n):
+- `class_mapping.pkl` â€” Mapping tÃªn lá»›p â†’ ID
+- `class_weights.json` â€” Trá»ng sá»‘ cÃ¡c lá»›p

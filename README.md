@@ -1,10 +1,10 @@
-# NIDS-Fuzzy: Fuzzy Logic cho Hệ thống Phát hiện Xâm nhập Mạng
+# NIDS-Fuzzy: Fuzzy Logic cho Há»‡ thá»‘ng PhÃ¡t hiá»‡n XÃ¢m nháº­p Máº¡ng
 
-Repo dùng chung cho nhóm nghiên cứu — tích hợp Fuzzy Logic thích ứng (Adaptive Gaussian Membership) vào các kiến trúc học sâu để phân loại lưu lượng mạng (Network Intrusion Detection System).
+Repo dÃ¹ng chung cho nhÃ³m nghiÃªn cá»©u â€” tÃ­ch há»£p Fuzzy Logic thÃ­ch á»©ng (Adaptive Gaussian Membership) vÃ o cÃ¡c kiáº¿n trÃºc há»c sÃ¢u Ä‘á»ƒ phÃ¢n loáº¡i lÆ°u lÆ°á»£ng máº¡ng (Network Intrusion Detection System).
 
-## Mô hình hỗ trợ
+## MÃ´ hÃ¬nh há»— trá»£
 
-| Kiến trúc | Mô tả |
+| Kiáº¿n trÃºc | MÃ´ táº£ |
 |-----------|-------|
 | **FuzzyDNN** | Deep Neural Network + Fuzzy Membership |
 | **FuzzyGRU** | Gated Recurrent Unit + Fuzzy |
@@ -14,38 +14,38 @@ Repo dùng chung cho nhóm nghiên cứu — tích hợp Fuzzy Logic thích ứn
 | **FuzzyAutoEncoder** | AutoEncoder Classifier + Fuzzy |
 | **FuzzyANFIS** | ANFIS (Adaptive Neuro-Fuzzy Inference System) |
 
-## Chế độ Fuzzy (fuzzy_mode)
+## Cháº¿ Ä‘á»™ Fuzzy (fuzzy_mode)
 
-- `none` — Không Fuzzy (baseline)
-- `input` — Fuzzy ở đầu vào
-- `input_concat` — Fuzzy + nối thêm đầu vào gốc
-- `model` — Fuzzy GLU ở các lớp ẩn
-- `output` — Fuzzy ở lớp đầu ra
-- `attention` — Fuzzy + Self-Attention
-- `residual_gate` — Fuzzy Residual Gate
-- `anfis` — ANFIS toàn phần
-- `input_attention` — Fuzzy Input Attention
+- `none` â€” KhÃ´ng Fuzzy (baseline)
+- `input` â€” Fuzzy á»Ÿ Ä‘áº§u vÃ o
+- `input_concat` â€” Fuzzy + ná»‘i thÃªm Ä‘áº§u vÃ o gá»‘c
+- `model` â€” Fuzzy GLU á»Ÿ cÃ¡c lá»›p áº©n
+- `output` â€” Fuzzy á»Ÿ lá»›p Ä‘áº§u ra
+- `attention` â€” Fuzzy + Self-Attention
+- `residual_gate` â€” Fuzzy Residual Gate
+- `anfis` â€” ANFIS toÃ n pháº§n
+- `input_attention` â€” Fuzzy Input Attention
 
-## Cấu trúc thư mục
+## Cáº¥u trÃºc thÆ° má»¥c
 
 ```
 NIDS-Fuzzy/
-├── run_fuzzy2_experiments.py   # Script chính để chạy thực nghiệm
-├── requirements.txt            # Dependencies
-├── TEAM_GUIDE.md               # Hướng dẫn chi tiết cho nhóm
-│
-└── src/                        # Toàn bộ source code
-    ├── __init__.py              # Package docs
-    ├── preprocessing.py         # Load metadata, filter classes
-    ├── utils.py                 # Setup directories, CSV logging, plotting
-    ├── metrics.py               # Advanced metrics (Accuracy, F1, AUC, FPR, FNR)
-    ├── trainer.py               # Training loop, evaluation, dataloader, checkpoint
-    ├── layers.py                # Fuzzy layers (Gaussian, ANFIS, GLU, Attention, etc.)
-    ├── models.py                # 7 Fuzzy models (DNN, GRU, CNN1D, CNN-LSTM, ...)
-    └── postprocessing.py        # FuzzyDecisionRefiner
+â”œâ”€â”€ run_fuzzy_experiments.py   # Script chÃ­nh Ä‘á»ƒ cháº¡y thá»±c nghiá»‡m
+â”œâ”€â”€ requirements.txt            # Dependencies
+â”œâ”€â”€ TEAM_GUIDE.md               # HÆ°á»›ng dáº«n chi tiáº¿t cho nhÃ³m
+â”‚
+â””â”€â”€ src/                        # ToÃ n bá»™ source code
+    â”œâ”€â”€ __init__.py              # Package docs
+    â”œâ”€â”€ preprocessing.py         # Load metadata, filter classes
+    â”œâ”€â”€ utils.py                 # Setup directories, CSV logging, plotting
+    â”œâ”€â”€ metrics.py               # Advanced metrics (Accuracy, F1, AUC, FPR, FNR)
+    â”œâ”€â”€ trainer.py               # Training loop, evaluation, dataloader, checkpoint
+    â”œâ”€â”€ layers.py                # Fuzzy layers (Gaussian, ANFIS, GLU, Attention, etc.)
+    â”œâ”€â”€ models.py                # 7 Fuzzy models (DNN, GRU, CNN1D, CNN-LSTM, ...)
+    â””â”€â”€ postprocessing.py        # FuzzyDecisionRefiner
 ```
 
-## Cách sử dụng nhanh
+## CÃ¡ch sá»­ dá»¥ng nhanh
 
 ### 1. Clone repo
 ```bash
@@ -53,65 +53,65 @@ git clone https://github.com/<GITHUB_USERNAME>/NIDS-Fuzzy.git
 cd NIDS-Fuzzy
 ```
 
-### 2. Cài dependencies (nếu chạy local)
+### 2. CÃ i dependencies (náº¿u cháº¡y local)
 ```bash
 pip install -r requirements.txt
 ```
 
-### 3. Chạy thực nghiệm
+### 3. Cháº¡y thá»±c nghiá»‡m
 ```bash
 # Binary Classification (Stage 1)
-python run_fuzzy2_experiments.py --data_dir <ĐƯỜNG_DẪN_DATASET> --stage 1 --fuzzy_mode input --models DNN,GRU,CNN1D
+python run_fuzzy_experiments.py --data_dir <ÄÆ¯á»œNG_DáºªN_DATASET> --stage 1 --fuzzy_mode input --models DNN,GRU,CNN1D
 
 # Multi-class Attack Classification (Stage 2)
-python run_fuzzy2_experiments.py --data_dir <ĐƯỜNG_DẪN_DATASET> --stage 2 --fuzzy_mode input --models DNN,GRU
+python run_fuzzy_experiments.py --data_dir <ÄÆ¯á»œNG_DáºªN_DATASET> --stage 2 --fuzzy_mode input --models DNN,GRU
 
-# Smoke test (chạy nhanh để kiểm tra pipeline)
-python run_fuzzy2_experiments.py --smoke_test --models DNN --stage 1
+# Smoke test (cháº¡y nhanh Ä‘á»ƒ kiá»ƒm tra pipeline)
+python run_fuzzy_experiments.py --smoke_test --models DNN --stage 1
 ```
 
-### 4. Tham số dòng lệnh
+### 4. Tham sá»‘ dÃ²ng lá»‡nh
 
-| Tham số | Mặc định | Mô tả |
+| Tham sá»‘ | Máº·c Ä‘á»‹nh | MÃ´ táº£ |
 |---------|----------|-------|
-| `--data_dir` | auto-detect | Thư mục chứa file parquet |
-| `--models` | `DNN,GRU,CNN1D,CNNLSTM,CNNGRU,AutoEncoder` | Models cần train |
-| `--fuzzy_mode` | `input` | Chế độ tích hợp Fuzzy |
-| `--stage` | `1` | Stage 1 (Binary) hoặc 2 (Multi-class) |
-| `--epochs` | `50` | Số epoch training |
+| `--data_dir` | auto-detect | ThÆ° má»¥c chá»©a file parquet |
+| `--models` | `DNN,GRU,CNN1D,CNNLSTM,CNNGRU,AutoEncoder` | Models cáº§n train |
+| `--fuzzy_mode` | `input` | Cháº¿ Ä‘á»™ tÃ­ch há»£p Fuzzy |
+| `--stage` | `1` | Stage 1 (Binary) hoáº·c 2 (Multi-class) |
+| `--epochs` | `50` | Sá»‘ epoch training |
 | `--patience` | `99999` | Early stopping patience |
-| `--subsample` | `1.0` | Tỷ lệ subsampling (0.5 = 50%) |
-| `--anfis_rules` | `512` | Số rules cho ANFIS |
-| `--drop_centroids` | `false` | Bỏ cột khoảng cách KMeans |
-| `--smoke_test` | `false` | Chạy test nhanh |
+| `--subsample` | `1.0` | Tá»· lá»‡ subsampling (0.5 = 50%) |
+| `--anfis_rules` | `512` | Sá»‘ rules cho ANFIS |
+| `--drop_centroids` | `false` | Bá» cá»™t khoáº£ng cÃ¡ch KMeans |
+| `--smoke_test` | `false` | Cháº¡y test nhanh |
 
-## Kết quả đầu ra
+## Káº¿t quáº£ Ä‘áº§u ra
 
-Tất cả kết quả được lưu trong thư mục `outputs/` (không được push lên GitHub):
+Táº¥t cáº£ káº¿t quáº£ Ä‘Æ°á»£c lÆ°u trong thÆ° má»¥c `outputs/` (khÃ´ng Ä‘Æ°á»£c push lÃªn GitHub):
 
 ```
 outputs/
-├── logs/                          # CSV so sánh kết quả
-│   └── results_comparison_fuzzy2_input_stage1.csv
-├── models/                        # Model checkpoints (.pt)
-│   └── Fuzzy2_input_Stage1_DNN_balanced.pt
-└── plots/                         # Biểu đồ chia theo model
-    ├── DNN/
-    │   ├── learning_curve_input_stage1.png
-    │   ├── cm_input_stage1.png
-    │   ├── roc_input_stage1.png
-    │   └── pr_input_stage1.png
-    ├── GRU/
-    │   └── ...
-    ├── CNN1D/
-    ├── CNNLSTM/
-    ├── CNNGRU/
-    └── AutoEncoder/
+â”œâ”€â”€ logs/                          # CSV so sÃ¡nh káº¿t quáº£
+â”‚   â””â”€â”€ results_comparison_fuzzy_input_stage1.csv
+â”œâ”€â”€ models/                        # Model checkpoints (.pt)
+â”‚   â””â”€â”€ Fuzzy_input_Stage1_DNN_balanced.pt
+â””â”€â”€ plots/                         # Biá»ƒu Ä‘á»“ chia theo model
+    â”œâ”€â”€ DNN/
+    â”‚   â”œâ”€â”€ learning_curve_input_stage1.png
+    â”‚   â”œâ”€â”€ cm_input_stage1.png
+    â”‚   â”œâ”€â”€ roc_input_stage1.png
+    â”‚   â””â”€â”€ pr_input_stage1.png
+    â”œâ”€â”€ GRU/
+    â”‚   â””â”€â”€ ...
+    â”œâ”€â”€ CNN1D/
+    â”œâ”€â”€ CNNLSTM/
+    â”œâ”€â”€ CNNGRU/
+    â””â”€â”€ AutoEncoder/
 ```
 
-## Xem thêm
+## Xem thÃªm
 
-Đọc [TEAM_GUIDE.md](TEAM_GUIDE.md) để biết cách:
-- Setup Kaggle Notebook để chạy với GPU
-- Quy trình commit/push code
-- Phân chia công việc nhóm
+Äá»c [TEAM_GUIDE.md](TEAM_GUIDE.md) Ä‘á»ƒ biáº¿t cÃ¡ch:
+- Setup Kaggle Notebook Ä‘á»ƒ cháº¡y vá»›i GPU
+- Quy trÃ¬nh commit/push code
+- PhÃ¢n chia cÃ´ng viá»‡c nhÃ³m
