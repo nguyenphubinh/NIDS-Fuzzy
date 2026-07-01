@@ -320,8 +320,12 @@ def run_pipeline(data_dir, models_to_run, smoke_test=False, random_state=42, sta
         
 
         
+        # Tạo thư mục plot riêng cho từng model
+        model_plot_dir = os.path.join(base_dir, 'outputs', 'plots', model_name)
+        os.makedirs(model_plot_dir, exist_ok=True)
+        
         learning_curve_path = os.path.join(
-            base_dir, 'outputs', 'plots', f"learning_curve_fuzzy2_{fuzzy_mode}_stage{stage}_{model_name}_balanced.png"
+            model_plot_dir, f"learning_curve_{fuzzy_mode}_stage{stage}.png"
         ) if not smoke_test else None
         
         # Batch size management to avoid CUDA memory overflow on sequential recurrent nets
@@ -404,9 +408,9 @@ def run_pipeline(data_dir, models_to_run, smoke_test=False, random_state=42, sta
         )
         
         if not smoke_test:
-            confusion_path = os.path.join(base_dir, 'outputs', 'plots', f"cm_fuzzy2_{fuzzy_mode}_stage{stage}_{model_name}_balanced.png")
-            roc_path = os.path.join(base_dir, 'outputs', 'plots', f"roc_fuzzy2_{fuzzy_mode}_stage{stage}_{model_name}_balanced.png")
-            pr_path = os.path.join(base_dir, 'outputs', 'plots', f"pr_fuzzy2_{fuzzy_mode}_stage{stage}_{model_name}_balanced.png")
+            confusion_path = os.path.join(model_plot_dir, f"cm_{fuzzy_mode}_stage{stage}.png")
+            roc_path = os.path.join(model_plot_dir, f"roc_{fuzzy_mode}_stage{stage}.png")
+            pr_path = os.path.join(model_plot_dir, f"pr_{fuzzy_mode}_stage{stage}.png")
             
             plot_confusion_matrix_heatmap(y_test_eval, y_pred_eval, class_names, confusion_path, f"Fuzzy2_{fuzzy_mode}_Stage{stage}_{model_name}", "balanced")
             plot_roc_pr_curves(y_test_eval, y_prob_eval, class_names, roc_path, pr_path, f"Fuzzy2_{fuzzy_mode}_Stage{stage}_{model_name}", "balanced")
@@ -525,7 +529,7 @@ def run_pipeline(data_dir, models_to_run, smoke_test=False, random_state=42, sta
                 print("[OK] End-to-End Cascade Evaluation completed. Computing metrics for 15 classes...")
                 
                 if not smoke_test:
-                    cm_path = os.path.join(base_dir, 'outputs', 'plots', f"cm_cascade_15_classes_Fuzzy2_{fuzzy_mode}_{model_name}.png")
+                    cm_path = os.path.join(model_plot_dir, f"cm_cascade_15_classes_{fuzzy_mode}.png")
                     plot_confusion_matrix_heatmap(y_test_eval, y_pred_eval, class_names, cm_path, f"Cascade Fuzzy2 {model_name}", "balanced")
                     print(f"Saved 15-class Confusion Matrix to {cm_path}")
             else:

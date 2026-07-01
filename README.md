@@ -88,9 +88,26 @@ python run_fuzzy2_experiments.py --smoke_test --models DNN --stage 1
 ## Kết quả đầu ra
 
 Tất cả kết quả được lưu trong thư mục `outputs/` (không được push lên GitHub):
-- `outputs/logs/` — CSV so sánh kết quả các mô hình
-- `outputs/plots/` — Learning curves, Confusion Matrix, ROC, PR curves
-- `outputs/models/` — Model checkpoints (.pt)
+
+```
+outputs/
+├── logs/                          # CSV so sánh kết quả
+│   └── results_comparison_fuzzy2_input_stage1.csv
+├── models/                        # Model checkpoints (.pt)
+│   └── Fuzzy2_input_Stage1_DNN_balanced.pt
+└── plots/                         # Biểu đồ chia theo model
+    ├── DNN/
+    │   ├── learning_curve_input_stage1.png
+    │   ├── cm_input_stage1.png
+    │   ├── roc_input_stage1.png
+    │   └── pr_input_stage1.png
+    ├── GRU/
+    │   └── ...
+    ├── CNN1D/
+    ├── CNNLSTM/
+    ├── CNNGRU/
+    └── AutoEncoder/
+```
 
 ## Xem thêm
 
