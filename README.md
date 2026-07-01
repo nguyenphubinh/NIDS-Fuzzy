@@ -129,3 +129,6 @@ outputs/
 
 Đọc [ADD_MODEL_GUIDE.md](ADD_MODEL_GUIDE.md) để biết cách:
 - Phát triển và tích hợp kiến trúc mô hình học sâu mới thông qua Model Registry.
+
+Đọc [KAGGLE_SETUP_GUIDE.md](KAGGLE_SETUP_GUIDE.md) để biết cách:
+- Lấy token GitHub và thiết lập Kaggle Secrets để clone code chạy thực nghiệm trên đám mây.
