@@ -1,0 +1,38 @@
+# Python compiled files
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Jupyter Notebook checkpoints
+.ipynb_checkpoints/
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# Project Outputs (CSVs, Parquet cache, Heatmaps, and curves)
+# This prevents pushing massive datasets (>100MB) which will crash GitHub pushes
+outputs/
+smoke_test_mock_data/
+mock_data/
+
+# Model checkpoints
+*.pt
+
+# Scratch and research agent
+scratch/
+research_agent/
+
+# OS generated files
+.DS_Store
+Thumbs.db
+
+# Environment and sensitive keys files
+.env
+*.env
+
+# IDE
+.vscode/
+.idea/
