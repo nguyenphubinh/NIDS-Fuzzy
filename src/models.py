@@ -630,9 +630,63 @@ class FuzzyANFISModel(nn.Module):
 
 
 # =====================================================================
-# 8. Pure Code_Train models
+# 8. Adaptive Code_Train models
 # =====================================================================
-class PureConvBlock(nn.Module):
+class CodeTrainFuzzyInputAdapter(nn.Module):
+    def __init__(self, input_dim, fuzzy_mode, num_rules=3):
+        super().__init__()
+        self.input_dim = input_dim
+        self.fuzzy_mode = fuzzy_mode
+        self.num_rules = num_rules
+
+        if fuzzy_mode in ('extraction', 'attention'):
+            self.fuzzy_in = FuzzyMembershipLayer(input_dim, num_rules)
+            self.output_dim = input_dim * num_rules
+            if fuzzy_mode == 'attention':
+                self.attn = FuzzySelfAttention(embed_dim=num_rules, num_heads=1)
+        elif fuzzy_mode == 'input':
+            self.fuzzy_in = FuzzyMembershipLayer(input_dim, num_rules, concat_original=True)
+            self.output_dim = input_dim * num_rules + input_dim
+        elif fuzzy_mode == 'extraction_attention':
+            self.fuzzy_in = FuzzyInputAttentionLayer(input_dim, num_rules, num_heads=1)
+            self.output_dim = input_dim * num_rules
+        else:
+            self.fuzzy_in = None
+            self.output_dim = input_dim
+
+    def forward(self, x):
+        if self.fuzzy_in is None:
+            return x
+        if self.fuzzy_mode == 'attention':
+            batch_size = x.size(0)
+            x = self.fuzzy_in(x)
+            x = x.view(batch_size, self.input_dim, self.num_rules)
+            x = self.attn(x)
+            return x.reshape(batch_size, -1)
+        return self.fuzzy_in(x)
+
+
+class CodeTrainFeatureAdapter(nn.Module):
+    def __init__(self, feature_dim, fuzzy_mode):
+        super().__init__()
+        if fuzzy_mode == 'glu':
+            self.adapter = FuzzyGLU(feature_dim)
+        elif fuzzy_mode == 'residual_gate':
+            self.adapter = FuzzyResidualBlock(feature_dim, feature_dim)
+        else:
+            self.adapter = nn.Identity()
+
+    def forward(self, x):
+        return self.adapter(x)
+
+
+def code_train_classifier(feature_dim, num_classes, fuzzy_mode):
+    if fuzzy_mode == 'output':
+        return FuzzyRuleLayer(feature_dim, num_classes)
+    return nn.Linear(feature_dim, num_classes)
+
+
+class CodeTrainConvBlock(nn.Module):
     def __init__(self, in_channels, out_channels, kernel_size=5, dropout_rate=0.2):
         super().__init__()
         padding = kernel_size // 2
@@ -647,15 +701,16 @@ class PureConvBlock(nn.Module):
         return self.block(x)
 
 
-class PureCNNBiLSTM(nn.Module):
+class FuzzyCNNBiLSTM(nn.Module):
     def __init__(
         self, input_dim, num_classes, fuzzy_mode='none', num_rules=3,
         dropout_rate=0.2, cnn_channels=64, lstm_hidden=64, lstm_layers=2
     ):
         super().__init__()
         self.fuzzy_mode = fuzzy_mode
-        self.conv1 = PureConvBlock(1, cnn_channels, dropout_rate=dropout_rate)
-        self.conv2 = PureConvBlock(cnn_channels, cnn_channels, dropout_rate=dropout_rate)
+        self.fuzzy_input = CodeTrainFuzzyInputAdapter(input_dim, fuzzy_mode, num_rules)
+        self.conv1 = CodeTrainConvBlock(1, cnn_channels, dropout_rate=dropout_rate)
+        self.conv2 = CodeTrainConvBlock(cnn_channels, cnn_channels, dropout_rate=dropout_rate)
         self.bilstm = nn.LSTM(
             input_size=cnn_channels,
             hidden_size=lstm_hidden,
@@ -671,9 +726,11 @@ class PureCNNBiLSTM(nn.Module):
             nn.GELU(),
             nn.Dropout(dropout_rate),
         )
-        self.classifier = nn.Linear(lstm_hidden * 2, num_classes)
+        self.feature_adapter = CodeTrainFeatureAdapter(lstm_hidden * 2, fuzzy_mode)
+        self.classifier = code_train_classifier(lstm_hidden * 2, num_classes, fuzzy_mode)
 
     def forward_features(self, x):
+        x = self.fuzzy_input(x)
         x = x.unsqueeze(1)
         x = self.conv1(x)
         x = self.conv2(x)
@@ -681,13 +738,14 @@ class PureCNNBiLSTM(nn.Module):
         x, _ = self.bilstm(x)
         mean_pool = x.mean(dim=1)
         max_pool = x.max(dim=1).values
-        return self.feature_head(torch.cat([mean_pool, max_pool], dim=1))
+        features = self.feature_head(torch.cat([mean_pool, max_pool], dim=1))
+        return self.feature_adapter(features)
 
     def forward(self, x):
         return self.classifier(self.forward_features(x))
 
 
-class PureNumericalFeatureTokenizer(nn.Module):
+class CodeTrainNumericalFeatureTokenizer(nn.Module):
     def __init__(self, input_dim, embed_dim):
         super().__init__()
         self.weight = nn.Parameter(torch.empty(1, input_dim, embed_dim))
@@ -699,16 +757,17 @@ class PureNumericalFeatureTokenizer(nn.Module):
         return x.unsqueeze(-1) * self.weight + self.bias
 
 
-class PureFTTransformer(nn.Module):
+class FuzzyFTTransformer(nn.Module):
     def __init__(
         self, input_dim, num_classes, fuzzy_mode='none', num_rules=3,
         dropout_rate=0.2, embed_dim=64, num_heads=8, num_layers=3, ff_dim=256
     ):
         super().__init__()
         self.fuzzy_mode = fuzzy_mode
-        self.tokenizer = PureNumericalFeatureTokenizer(input_dim, embed_dim)
+        self.fuzzy_input = CodeTrainFuzzyInputAdapter(input_dim, fuzzy_mode, num_rules)
+        self.tokenizer = CodeTrainNumericalFeatureTokenizer(self.fuzzy_input.output_dim, embed_dim)
         self.cls_token = nn.Parameter(torch.zeros(1, 1, embed_dim))
-        self.position = nn.Parameter(torch.zeros(1, input_dim + 1, embed_dim))
+        self.position = nn.Parameter(torch.zeros(1, self.fuzzy_input.output_dim + 1, embed_dim))
         nn.init.normal_(self.cls_token, std=0.02)
         nn.init.normal_(self.position, std=0.02)
 
@@ -728,20 +787,22 @@ class PureFTTransformer(nn.Module):
             nn.GELU(),
             nn.Dropout(dropout_rate),
         )
-        self.classifier = nn.Linear(embed_dim, num_classes)
+        self.feature_adapter = CodeTrainFeatureAdapter(embed_dim, fuzzy_mode)
+        self.classifier = code_train_classifier(embed_dim, num_classes, fuzzy_mode)
 
     def forward_features(self, x):
+        x = self.fuzzy_input(x)
         tokens = self.tokenizer(x)
         cls = self.cls_token.expand(x.size(0), -1, -1)
         tokens = torch.cat([cls, tokens], dim=1) + self.position
         tokens = self.encoder(tokens)
-        return self.feature_head(tokens[:, 0])
+        return self.feature_adapter(self.feature_head(tokens[:, 0]))
 
     def forward(self, x):
         return self.classifier(self.forward_features(x))
 
 
-class PureSparsemax(nn.Module):
+class CodeTrainSparsemax(nn.Module):
     def forward(self, x):
         original_shape = x.shape
         x2 = x.reshape(-1, original_shape[-1])
@@ -754,7 +815,7 @@ class PureSparsemax(nn.Module):
         return torch.clamp(x2 - tau, min=0.0).reshape(original_shape)
 
 
-class PureODST(nn.Module):
+class CodeTrainODST(nn.Module):
     def __init__(self, input_dim, num_trees=128, tree_depth=6, tree_dim=3):
         super().__init__()
         self.num_trees = num_trees
@@ -765,7 +826,7 @@ class PureODST(nn.Module):
         self.feature_thresholds = nn.Parameter(torch.zeros(num_trees, tree_depth))
         self.log_temperatures = nn.Parameter(torch.zeros(num_trees, tree_depth))
         self.responses = nn.Parameter(torch.randn(num_trees, self.num_leaves, tree_dim) * 0.02)
-        self.sparsemax = PureSparsemax()
+        self.sparsemax = CodeTrainSparsemax()
 
     def forward(self, x):
         selectors = self.sparsemax(self.feature_selection_logits)
@@ -779,10 +840,10 @@ class PureODST(nn.Module):
         return torch.einsum('btl,tld->btd', path_prob, self.responses)
 
 
-class PureDenseLayer(nn.Module):
+class CodeTrainDenseLayer(nn.Module):
     def __init__(self, input_dim, num_trees=128, tree_depth=6, tree_dim=3, dropout_rate=0.2):
         super().__init__()
-        self.odst = PureODST(input_dim, num_trees, tree_depth, tree_dim)
+        self.odst = CodeTrainODST(input_dim, num_trees, tree_depth, tree_dim)
         self.dropout = nn.Dropout(dropout_rate)
         self.output_dim = input_dim + num_trees * tree_dim
 
@@ -791,13 +852,13 @@ class PureDenseLayer(nn.Module):
         return torch.cat([x, self.dropout(h)], dim=1)
 
 
-class PureDenseBlock(nn.Module):
+class CodeTrainDenseBlock(nn.Module):
     def __init__(self, input_dim, num_layers=3, num_trees=128, tree_depth=6, tree_dim=3, dropout_rate=0.2):
         super().__init__()
         self.layers = nn.ModuleList()
         current_dim = input_dim
         for _ in range(num_layers):
-            layer = PureDenseLayer(current_dim, num_trees, tree_depth, tree_dim, dropout_rate)
+            layer = CodeTrainDenseLayer(current_dim, num_trees, tree_depth, tree_dim, dropout_rate)
             self.layers.append(layer)
             current_dim = layer.output_dim
         self.output_dim = current_dim
@@ -808,7 +869,7 @@ class PureDenseBlock(nn.Module):
         return x
 
 
-class PureNODE(nn.Module):
+class FuzzyNODE(nn.Module):
     def __init__(
         self, input_dim, num_classes, fuzzy_mode='none', num_rules=3,
         dropout_rate=0.2, tree_dim=3, tree_depth=6, num_trees=128,
@@ -816,7 +877,8 @@ class PureNODE(nn.Module):
     ):
         super().__init__()
         self.fuzzy_mode = fuzzy_mode
-        self.block = PureDenseBlock(input_dim, num_layers, num_trees, tree_depth, tree_dim, dropout_rate)
+        self.fuzzy_input = CodeTrainFuzzyInputAdapter(input_dim, fuzzy_mode, num_rules)
+        self.block = CodeTrainDenseBlock(self.fuzzy_input.output_dim, num_layers, num_trees, tree_depth, tree_dim, dropout_rate)
         self.feature_head = nn.Sequential(
             nn.BatchNorm1d(self.block.output_dim),
             nn.Dropout(dropout_rate),
@@ -825,16 +887,18 @@ class PureNODE(nn.Module):
             nn.GELU(),
             nn.Dropout(dropout_rate),
         )
-        self.classifier = nn.Linear(head_dim, num_classes)
+        self.feature_adapter = CodeTrainFeatureAdapter(head_dim, fuzzy_mode)
+        self.classifier = code_train_classifier(head_dim, num_classes, fuzzy_mode)
 
     def forward_features(self, x):
-        return self.feature_head(self.block(x))
+        x = self.fuzzy_input(x)
+        return self.feature_adapter(self.feature_head(self.block(x)))
 
     def forward(self, x):
         return self.classifier(self.forward_features(x))
 
 
-class PureMLPBlock(nn.Module):
+class CodeTrainMLPBlock(nn.Module):
     def __init__(self, dim, dropout_rate=0.2):
         super().__init__()
         self.block = nn.Sequential(
@@ -851,7 +915,7 @@ class PureMLPBlock(nn.Module):
         return self.activation(x + self.block(x))
 
 
-class PureRelationFeatureEncoder(nn.Module):
+class CodeTrainRelationFeatureEncoder(nn.Module):
     def __init__(self, input_dim, embed_dim=128, dropout_rate=0.2):
         super().__init__()
         self.input = nn.Sequential(
@@ -860,14 +924,14 @@ class PureRelationFeatureEncoder(nn.Module):
             nn.ReLU(inplace=True),
             nn.Dropout(dropout_rate),
         )
-        self.block1 = PureMLPBlock(512, dropout_rate)
+        self.block1 = CodeTrainMLPBlock(512, dropout_rate)
         self.middle = nn.Sequential(
             nn.Linear(512, 256),
             nn.BatchNorm1d(256),
             nn.ReLU(inplace=True),
             nn.Dropout(dropout_rate),
         )
-        self.block2 = PureMLPBlock(256, dropout_rate)
+        self.block2 = CodeTrainMLPBlock(256, dropout_rate)
         self.output = nn.Linear(256, embed_dim)
 
     def forward(self, x):
@@ -878,7 +942,7 @@ class PureRelationFeatureEncoder(nn.Module):
         return F.normalize(self.output(x), p=2, dim=1)
 
 
-class PureRelationNet(nn.Module):
+class FuzzyRelationNet(nn.Module):
     def __init__(
         self, input_dim, num_classes, fuzzy_mode='none', num_rules=3,
         dropout_rate=0.2, embed_dim=128, relation_hidden=128
@@ -886,21 +950,27 @@ class PureRelationNet(nn.Module):
         super().__init__()
         self.fuzzy_mode = fuzzy_mode
         self.num_classes = num_classes
-        self.encoder = PureRelationFeatureEncoder(input_dim, embed_dim, dropout_rate)
+        self.fuzzy_input = CodeTrainFuzzyInputAdapter(input_dim, fuzzy_mode, num_rules)
+        self.encoder = CodeTrainRelationFeatureEncoder(self.fuzzy_input.output_dim, embed_dim, dropout_rate)
+        self.feature_adapter = CodeTrainFeatureAdapter(embed_dim, fuzzy_mode)
         self.class_prototypes = nn.Parameter(torch.randn(num_classes, embed_dim) * 0.02)
-        self.relation = nn.Sequential(
-            nn.Linear(embed_dim * 4, relation_hidden),
-            nn.LayerNorm(relation_hidden),
-            nn.ReLU(inplace=True),
-            nn.Dropout(dropout_rate),
-            nn.Linear(relation_hidden, max(32, relation_hidden // 2)),
-            nn.ReLU(inplace=True),
-            nn.Dropout(dropout_rate),
-            nn.Linear(max(32, relation_hidden // 2), 1),
-        )
+        if fuzzy_mode == 'output':
+            self.relation = FuzzyRuleLayer(embed_dim * 4, 1)
+        else:
+            self.relation = nn.Sequential(
+                nn.Linear(embed_dim * 4, relation_hidden),
+                nn.LayerNorm(relation_hidden),
+                nn.ReLU(inplace=True),
+                nn.Dropout(dropout_rate),
+                nn.Linear(relation_hidden, max(32, relation_hidden // 2)),
+                nn.ReLU(inplace=True),
+                nn.Dropout(dropout_rate),
+                nn.Linear(max(32, relation_hidden // 2), 1),
+            )
 
     def forward_features(self, x):
-        return self.encoder(x)
+        x = self.fuzzy_input(x)
+        return F.normalize(self.feature_adapter(self.encoder(x)), p=2, dim=1)
 
     def forward(self, x):
         z = self.forward_features(x)
@@ -911,7 +981,7 @@ class PureRelationNet(nn.Module):
         return self.relation(pair).squeeze(-1)
 
 
-class PureFeedForward(nn.Module):
+class CodeTrainFeedForward(nn.Module):
     def __init__(self, dim, ff_dim=256, dropout_rate=0.2):
         super().__init__()
         self.norm = nn.LayerNorm(dim)
@@ -927,7 +997,7 @@ class PureFeedForward(nn.Module):
         return x + self.net(self.norm(x))
 
 
-class PureColumnAttention(nn.Module):
+class CodeTrainColumnAttention(nn.Module):
     def __init__(self, dim, num_heads=4, dropout_rate=0.2):
         super().__init__()
         self.norm = nn.LayerNorm(dim)
@@ -940,7 +1010,7 @@ class PureColumnAttention(nn.Module):
         return x + self.dropout(out)
 
 
-class PureRowAttention(nn.Module):
+class CodeTrainRowAttention(nn.Module):
     def __init__(self, dim, num_heads=4, dropout_rate=0.2, row_attn_chunk=256):
         super().__init__()
         self.norm = nn.LayerNorm(dim)
@@ -959,12 +1029,12 @@ class PureRowAttention(nn.Module):
         return x + self.dropout(context)
 
 
-class PureSAINTBlock(nn.Module):
+class CodeTrainSAINTBlock(nn.Module):
     def __init__(self, dim, num_heads=4, ff_dim=256, dropout_rate=0.2, row_attn_chunk=256):
         super().__init__()
-        self.column_attention = PureColumnAttention(dim, num_heads, dropout_rate)
-        self.row_attention = PureRowAttention(dim, num_heads, dropout_rate, row_attn_chunk)
-        self.feed_forward = PureFeedForward(dim, ff_dim, dropout_rate)
+        self.column_attention = CodeTrainColumnAttention(dim, num_heads, dropout_rate)
+        self.row_attention = CodeTrainRowAttention(dim, num_heads, dropout_rate, row_attn_chunk)
+        self.feed_forward = CodeTrainFeedForward(dim, ff_dim, dropout_rate)
 
     def forward(self, x):
         x = self.column_attention(x)
@@ -972,7 +1042,7 @@ class PureSAINTBlock(nn.Module):
         return self.feed_forward(x)
 
 
-class PureSAINT(nn.Module):
+class FuzzySAINT(nn.Module):
     def __init__(
         self, input_dim, num_classes, fuzzy_mode='none', num_rules=3,
         dropout_rate=0.2, embed_dim=64, num_heads=4, num_layers=2,
@@ -980,13 +1050,14 @@ class PureSAINT(nn.Module):
     ):
         super().__init__()
         self.fuzzy_mode = fuzzy_mode
-        self.tokenizer = PureNumericalFeatureTokenizer(input_dim, embed_dim)
+        self.fuzzy_input = CodeTrainFuzzyInputAdapter(input_dim, fuzzy_mode, num_rules)
+        self.tokenizer = CodeTrainNumericalFeatureTokenizer(self.fuzzy_input.output_dim, embed_dim)
         self.cls_token = nn.Parameter(torch.zeros(1, 1, embed_dim))
-        self.position = nn.Parameter(torch.zeros(1, input_dim + 1, embed_dim))
+        self.position = nn.Parameter(torch.zeros(1, self.fuzzy_input.output_dim + 1, embed_dim))
         nn.init.normal_(self.cls_token, std=0.02)
         nn.init.normal_(self.position, std=0.02)
         self.blocks = nn.ModuleList([
-            PureSAINTBlock(embed_dim, num_heads, ff_dim, dropout_rate, row_attn_chunk)
+            CodeTrainSAINTBlock(embed_dim, num_heads, ff_dim, dropout_rate, row_attn_chunk)
             for _ in range(num_layers)
         ])
         self.feature_head = nn.Sequential(
@@ -995,15 +1066,17 @@ class PureSAINT(nn.Module):
             nn.GELU(),
             nn.Dropout(dropout_rate),
         )
-        self.classifier = nn.Linear(embed_dim, num_classes)
+        self.feature_adapter = CodeTrainFeatureAdapter(embed_dim, fuzzy_mode)
+        self.classifier = code_train_classifier(embed_dim, num_classes, fuzzy_mode)
 
     def forward_features(self, x):
+        x = self.fuzzy_input(x)
         tokens = self.tokenizer(x)
         cls = self.cls_token.expand(x.size(0), -1, -1)
         tokens = torch.cat([cls, tokens], dim=1) + self.position
         for block in self.blocks:
             tokens = block(tokens)
-        return self.feature_head(tokens[:, 0])
+        return self.feature_adapter(self.feature_head(tokens[:, 0]))
 
     def forward(self, x):
         return self.classifier(self.forward_features(x))
@@ -1043,28 +1116,28 @@ MODEL_REGISTRY = {
         'backbone_out_dim': 32,
         'is_recurrent_or_large': False
     },
-    'PureCNNBiLSTM': {
-        'class': PureCNNBiLSTM,
+    'FuzzyCNNBiLSTM': {
+        'class': FuzzyCNNBiLSTM,
         'backbone_out_dim': 128,
         'is_recurrent_or_large': True
     },
-    'PureFTTransformer': {
-        'class': PureFTTransformer,
+    'FuzzyFTTransformer': {
+        'class': FuzzyFTTransformer,
         'backbone_out_dim': 64,
         'is_recurrent_or_large': True
     },
-    'PureNODE': {
-        'class': PureNODE,
+    'FuzzyNODE': {
+        'class': FuzzyNODE,
         'backbone_out_dim': 128,
         'is_recurrent_or_large': True
     },
-    'PureRelationNet': {
-        'class': PureRelationNet,
+    'FuzzyRelationNet': {
+        'class': FuzzyRelationNet,
         'backbone_out_dim': 128,
         'is_recurrent_or_large': False
     },
-    'PureSAINT': {
-        'class': PureSAINT,
+    'FuzzySAINT': {
+        'class': FuzzySAINT,
         'backbone_out_dim': 64,
         'is_recurrent_or_large': True
     }

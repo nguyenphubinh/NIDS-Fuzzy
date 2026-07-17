@@ -12,11 +12,11 @@ Repo dùng chung cho nhóm nghiên cứu — tích hợp Fuzzy Logic thích ứn
 | **FuzzyCNNLSTM** | CNN-LSTM hybrid + Fuzzy |
 | **FuzzyCNNGRU** | CNN-GRU hybrid + Fuzzy |
 | **FuzzyAutoEncoder** | AutoEncoder Classifier + Fuzzy |
-| **PureCNNBiLSTM** | CNN-BiLSTM thuần, không fuzzy |
-| **PureFTTransformer** | FT-Transformer thuần, không fuzzy |
-| **PureNODE** | NODE thuần, không fuzzy |
-| **PureRelationNet** | RelationNet thuần, không fuzzy |
-| **PureSAINT** | SAINT thuần, không fuzzy |
+| **FuzzyCNNBiLSTM** | CNN-BiLSTM từ Code_Train, hỗ trợ nhiều fuzzy_mode |
+| **FuzzyFTTransformer** | FT-Transformer từ Code_Train, hỗ trợ nhiều fuzzy_mode |
+| **FuzzyNODE** | NODE từ Code_Train, hỗ trợ nhiều fuzzy_mode |
+| **FuzzyRelationNet** | RelationNet từ Code_Train, hỗ trợ nhiều fuzzy_mode |
+| **FuzzySAINT** | SAINT từ Code_Train, hỗ trợ nhiều fuzzy_mode |
 
 > **Lưu ý**: **ANFIS** được thiết kế dưới dạng một lớp mờ đặc biệt (`ANFISLayer`) và được cấu hình thông qua chế độ `--fuzzy_mode anfis` kết hợp trực tiếp lên 6 mô hình nền học sâu kể trên.
 
@@ -101,10 +101,10 @@ python run_fuzzy_experiments.py --smoke_test --models DNN --stage 1
 | `--drop_centroids` | `false` | Bỏ cột khoảng cách KMeans |
 | `--smoke_test` | `false` | Chạy test nhanh |
 
-### Chạy các model thuần từ Code_Train
+### Chạy các model Code_Train
 
 ```bash
-python run_fuzzy_experiments.py --data_dir <ĐƯỜNG_DẪN_DATASET> --1stage --fuzzy_mode none --models PureCNNBiLSTM,PureFTTransformer,PureNODE,PureRelationNet,PureSAINT
+python run_fuzzy_experiments.py --data_dir <ĐƯỜNG_DẪN_DATASET> --1stage --fuzzy_mode input --models FuzzyCNNBiLSTM,FuzzyFTTransformer,FuzzyNODE,FuzzyRelationNet,FuzzySAINT
 ```
 
 ## Kết quả đầu ra
