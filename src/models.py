@@ -630,6 +630,386 @@ class FuzzyANFISModel(nn.Module):
 
 
 # =====================================================================
+# 8. Pure Code_Train models
+# =====================================================================
+class PureConvBlock(nn.Module):
+    def __init__(self, in_channels, out_channels, kernel_size=5, dropout_rate=0.2):
+        super().__init__()
+        padding = kernel_size // 2
+        self.block = nn.Sequential(
+            nn.Conv1d(in_channels, out_channels, kernel_size, padding=padding),
+            nn.BatchNorm1d(out_channels),
+            nn.ReLU(inplace=True),
+            nn.Dropout(dropout_rate),
+        )
+
+    def forward(self, x):
+        return self.block(x)
+
+
+class PureCNNBiLSTM(nn.Module):
+    def __init__(
+        self, input_dim, num_classes, fuzzy_mode='none', num_rules=3,
+        dropout_rate=0.2, cnn_channels=64, lstm_hidden=64, lstm_layers=2
+    ):
+        super().__init__()
+        self.fuzzy_mode = fuzzy_mode
+        self.conv1 = PureConvBlock(1, cnn_channels, dropout_rate=dropout_rate)
+        self.conv2 = PureConvBlock(cnn_channels, cnn_channels, dropout_rate=dropout_rate)
+        self.bilstm = nn.LSTM(
+            input_size=cnn_channels,
+            hidden_size=lstm_hidden,
+            num_layers=lstm_layers,
+            batch_first=True,
+            dropout=dropout_rate if lstm_layers > 1 else 0.0,
+            bidirectional=True,
+        )
+        pooled_dim = lstm_hidden * 4
+        self.feature_head = nn.Sequential(
+            nn.LayerNorm(pooled_dim),
+            nn.Linear(pooled_dim, lstm_hidden * 2),
+            nn.GELU(),
+            nn.Dropout(dropout_rate),
+        )
+        self.classifier = nn.Linear(lstm_hidden * 2, num_classes)
+
+    def forward_features(self, x):
+        x = x.unsqueeze(1)
+        x = self.conv1(x)
+        x = self.conv2(x)
+        x = x.transpose(1, 2)
+        x, _ = self.bilstm(x)
+        mean_pool = x.mean(dim=1)
+        max_pool = x.max(dim=1).values
+        return self.feature_head(torch.cat([mean_pool, max_pool], dim=1))
+
+    def forward(self, x):
+        return self.classifier(self.forward_features(x))
+
+
+class PureNumericalFeatureTokenizer(nn.Module):
+    def __init__(self, input_dim, embed_dim):
+        super().__init__()
+        self.weight = nn.Parameter(torch.empty(1, input_dim, embed_dim))
+        self.bias = nn.Parameter(torch.empty(1, input_dim, embed_dim))
+        nn.init.normal_(self.weight, std=0.02)
+        nn.init.normal_(self.bias, std=0.02)
+
+    def forward(self, x):
+        return x.unsqueeze(-1) * self.weight + self.bias
+
+
+class PureFTTransformer(nn.Module):
+    def __init__(
+        self, input_dim, num_classes, fuzzy_mode='none', num_rules=3,
+        dropout_rate=0.2, embed_dim=64, num_heads=8, num_layers=3, ff_dim=256
+    ):
+        super().__init__()
+        self.fuzzy_mode = fuzzy_mode
+        self.tokenizer = PureNumericalFeatureTokenizer(input_dim, embed_dim)
+        self.cls_token = nn.Parameter(torch.zeros(1, 1, embed_dim))
+        self.position = nn.Parameter(torch.zeros(1, input_dim + 1, embed_dim))
+        nn.init.normal_(self.cls_token, std=0.02)
+        nn.init.normal_(self.position, std=0.02)
+
+        layer = nn.TransformerEncoderLayer(
+            d_model=embed_dim,
+            nhead=num_heads,
+            dim_feedforward=ff_dim,
+            dropout=dropout_rate,
+            activation='gelu',
+            batch_first=True,
+            norm_first=True,
+        )
+        self.encoder = nn.TransformerEncoder(layer, num_layers=num_layers)
+        self.feature_head = nn.Sequential(
+            nn.LayerNorm(embed_dim),
+            nn.Linear(embed_dim, embed_dim),
+            nn.GELU(),
+            nn.Dropout(dropout_rate),
+        )
+        self.classifier = nn.Linear(embed_dim, num_classes)
+
+    def forward_features(self, x):
+        tokens = self.tokenizer(x)
+        cls = self.cls_token.expand(x.size(0), -1, -1)
+        tokens = torch.cat([cls, tokens], dim=1) + self.position
+        tokens = self.encoder(tokens)
+        return self.feature_head(tokens[:, 0])
+
+    def forward(self, x):
+        return self.classifier(self.forward_features(x))
+
+
+class PureSparsemax(nn.Module):
+    def forward(self, x):
+        original_shape = x.shape
+        x2 = x.reshape(-1, original_shape[-1])
+        zs = torch.sort(x2, descending=True, dim=1).values
+        ranks = torch.arange(1, zs.size(1) + 1, device=x.device, dtype=x.dtype).view(1, -1)
+        cumulative = torch.cumsum(zs, dim=1)
+        support = (1.0 + ranks * zs) > cumulative
+        k = support.sum(dim=1, keepdim=True).clamp_min(1)
+        tau = (cumulative.gather(1, k - 1) - 1.0) / k.to(x.dtype)
+        return torch.clamp(x2 - tau, min=0.0).reshape(original_shape)
+
+
+class PureODST(nn.Module):
+    def __init__(self, input_dim, num_trees=128, tree_depth=6, tree_dim=3):
+        super().__init__()
+        self.num_trees = num_trees
+        self.tree_depth = tree_depth
+        self.tree_dim = tree_dim
+        self.num_leaves = 2 ** tree_depth
+        self.feature_selection_logits = nn.Parameter(torch.randn(num_trees, tree_depth, input_dim) * 0.01)
+        self.feature_thresholds = nn.Parameter(torch.zeros(num_trees, tree_depth))
+        self.log_temperatures = nn.Parameter(torch.zeros(num_trees, tree_depth))
+        self.responses = nn.Parameter(torch.randn(num_trees, self.num_leaves, tree_dim) * 0.02)
+        self.sparsemax = PureSparsemax()
+
+    def forward(self, x):
+        selectors = self.sparsemax(self.feature_selection_logits)
+        selected = torch.einsum('bi,tdi->btd', x, selectors)
+        logits = (selected - self.feature_thresholds) * torch.exp(-self.log_temperatures)
+        bins = torch.sigmoid(logits)
+        path_prob = torch.ones(x.size(0), self.num_trees, 1, device=x.device, dtype=x.dtype)
+        for depth_idx in range(self.tree_depth):
+            p = bins[:, :, depth_idx].unsqueeze(-1)
+            path_prob = torch.cat([path_prob * (1.0 - p), path_prob * p], dim=-1)
+        return torch.einsum('btl,tld->btd', path_prob, self.responses)
+
+
+class PureDenseLayer(nn.Module):
+    def __init__(self, input_dim, num_trees=128, tree_depth=6, tree_dim=3, dropout_rate=0.2):
+        super().__init__()
+        self.odst = PureODST(input_dim, num_trees, tree_depth, tree_dim)
+        self.dropout = nn.Dropout(dropout_rate)
+        self.output_dim = input_dim + num_trees * tree_dim
+
+    def forward(self, x):
+        h = self.odst(x).reshape(x.size(0), -1)
+        return torch.cat([x, self.dropout(h)], dim=1)
+
+
+class PureDenseBlock(nn.Module):
+    def __init__(self, input_dim, num_layers=3, num_trees=128, tree_depth=6, tree_dim=3, dropout_rate=0.2):
+        super().__init__()
+        self.layers = nn.ModuleList()
+        current_dim = input_dim
+        for _ in range(num_layers):
+            layer = PureDenseLayer(current_dim, num_trees, tree_depth, tree_dim, dropout_rate)
+            self.layers.append(layer)
+            current_dim = layer.output_dim
+        self.output_dim = current_dim
+
+    def forward(self, x):
+        for layer in self.layers:
+            x = layer(x)
+        return x
+
+
+class PureNODE(nn.Module):
+    def __init__(
+        self, input_dim, num_classes, fuzzy_mode='none', num_rules=3,
+        dropout_rate=0.2, tree_dim=3, tree_depth=6, num_trees=128,
+        num_layers=3, head_dim=128
+    ):
+        super().__init__()
+        self.fuzzy_mode = fuzzy_mode
+        self.block = PureDenseBlock(input_dim, num_layers, num_trees, tree_depth, tree_dim, dropout_rate)
+        self.feature_head = nn.Sequential(
+            nn.BatchNorm1d(self.block.output_dim),
+            nn.Dropout(dropout_rate),
+            nn.Linear(self.block.output_dim, head_dim),
+            nn.LayerNorm(head_dim),
+            nn.GELU(),
+            nn.Dropout(dropout_rate),
+        )
+        self.classifier = nn.Linear(head_dim, num_classes)
+
+    def forward_features(self, x):
+        return self.feature_head(self.block(x))
+
+    def forward(self, x):
+        return self.classifier(self.forward_features(x))
+
+
+class PureMLPBlock(nn.Module):
+    def __init__(self, dim, dropout_rate=0.2):
+        super().__init__()
+        self.block = nn.Sequential(
+            nn.Linear(dim, dim),
+            nn.BatchNorm1d(dim),
+            nn.ReLU(inplace=True),
+            nn.Dropout(dropout_rate),
+            nn.Linear(dim, dim),
+            nn.BatchNorm1d(dim),
+        )
+        self.activation = nn.ReLU(inplace=True)
+
+    def forward(self, x):
+        return self.activation(x + self.block(x))
+
+
+class PureRelationFeatureEncoder(nn.Module):
+    def __init__(self, input_dim, embed_dim=128, dropout_rate=0.2):
+        super().__init__()
+        self.input = nn.Sequential(
+            nn.Linear(input_dim, 512),
+            nn.BatchNorm1d(512),
+            nn.ReLU(inplace=True),
+            nn.Dropout(dropout_rate),
+        )
+        self.block1 = PureMLPBlock(512, dropout_rate)
+        self.middle = nn.Sequential(
+            nn.Linear(512, 256),
+            nn.BatchNorm1d(256),
+            nn.ReLU(inplace=True),
+            nn.Dropout(dropout_rate),
+        )
+        self.block2 = PureMLPBlock(256, dropout_rate)
+        self.output = nn.Linear(256, embed_dim)
+
+    def forward(self, x):
+        x = self.input(x)
+        x = self.block1(x)
+        x = self.middle(x)
+        x = self.block2(x)
+        return F.normalize(self.output(x), p=2, dim=1)
+
+
+class PureRelationNet(nn.Module):
+    def __init__(
+        self, input_dim, num_classes, fuzzy_mode='none', num_rules=3,
+        dropout_rate=0.2, embed_dim=128, relation_hidden=128
+    ):
+        super().__init__()
+        self.fuzzy_mode = fuzzy_mode
+        self.num_classes = num_classes
+        self.encoder = PureRelationFeatureEncoder(input_dim, embed_dim, dropout_rate)
+        self.class_prototypes = nn.Parameter(torch.randn(num_classes, embed_dim) * 0.02)
+        self.relation = nn.Sequential(
+            nn.Linear(embed_dim * 4, relation_hidden),
+            nn.LayerNorm(relation_hidden),
+            nn.ReLU(inplace=True),
+            nn.Dropout(dropout_rate),
+            nn.Linear(relation_hidden, max(32, relation_hidden // 2)),
+            nn.ReLU(inplace=True),
+            nn.Dropout(dropout_rate),
+            nn.Linear(max(32, relation_hidden // 2), 1),
+        )
+
+    def forward_features(self, x):
+        return self.encoder(x)
+
+    def forward(self, x):
+        z = self.forward_features(x)
+        p = F.normalize(self.class_prototypes, p=2, dim=1)
+        z_exp = z.unsqueeze(1).expand(-1, self.num_classes, -1)
+        p_exp = p.unsqueeze(0).expand(z.size(0), -1, -1)
+        pair = torch.cat([z_exp, p_exp, torch.abs(z_exp - p_exp), z_exp * p_exp], dim=-1)
+        return self.relation(pair).squeeze(-1)
+
+
+class PureFeedForward(nn.Module):
+    def __init__(self, dim, ff_dim=256, dropout_rate=0.2):
+        super().__init__()
+        self.norm = nn.LayerNorm(dim)
+        self.net = nn.Sequential(
+            nn.Linear(dim, ff_dim),
+            nn.GELU(),
+            nn.Dropout(dropout_rate),
+            nn.Linear(ff_dim, dim),
+            nn.Dropout(dropout_rate),
+        )
+
+    def forward(self, x):
+        return x + self.net(self.norm(x))
+
+
+class PureColumnAttention(nn.Module):
+    def __init__(self, dim, num_heads=4, dropout_rate=0.2):
+        super().__init__()
+        self.norm = nn.LayerNorm(dim)
+        self.attn = nn.MultiheadAttention(dim, num_heads, dropout=dropout_rate, batch_first=True)
+        self.dropout = nn.Dropout(dropout_rate)
+
+    def forward(self, x):
+        h = self.norm(x)
+        out, _ = self.attn(h, h, h, need_weights=False)
+        return x + self.dropout(out)
+
+
+class PureRowAttention(nn.Module):
+    def __init__(self, dim, num_heads=4, dropout_rate=0.2, row_attn_chunk=256):
+        super().__init__()
+        self.norm = nn.LayerNorm(dim)
+        self.attn = nn.MultiheadAttention(dim, num_heads, dropout=dropout_rate, batch_first=True)
+        self.dropout = nn.Dropout(dropout_rate)
+        self.row_attn_chunk = row_attn_chunk
+
+    def forward(self, x):
+        row_repr = self.norm(x).mean(dim=1)
+        contexts = []
+        for start in range(0, row_repr.size(0), self.row_attn_chunk):
+            chunk = row_repr[start:start + self.row_attn_chunk].unsqueeze(0)
+            out, _ = self.attn(chunk, chunk, chunk, need_weights=False)
+            contexts.append(out.squeeze(0))
+        context = torch.cat(contexts, dim=0).unsqueeze(1)
+        return x + self.dropout(context)
+
+
+class PureSAINTBlock(nn.Module):
+    def __init__(self, dim, num_heads=4, ff_dim=256, dropout_rate=0.2, row_attn_chunk=256):
+        super().__init__()
+        self.column_attention = PureColumnAttention(dim, num_heads, dropout_rate)
+        self.row_attention = PureRowAttention(dim, num_heads, dropout_rate, row_attn_chunk)
+        self.feed_forward = PureFeedForward(dim, ff_dim, dropout_rate)
+
+    def forward(self, x):
+        x = self.column_attention(x)
+        x = self.row_attention(x)
+        return self.feed_forward(x)
+
+
+class PureSAINT(nn.Module):
+    def __init__(
+        self, input_dim, num_classes, fuzzy_mode='none', num_rules=3,
+        dropout_rate=0.2, embed_dim=64, num_heads=4, num_layers=2,
+        ff_dim=256, row_attn_chunk=256
+    ):
+        super().__init__()
+        self.fuzzy_mode = fuzzy_mode
+        self.tokenizer = PureNumericalFeatureTokenizer(input_dim, embed_dim)
+        self.cls_token = nn.Parameter(torch.zeros(1, 1, embed_dim))
+        self.position = nn.Parameter(torch.zeros(1, input_dim + 1, embed_dim))
+        nn.init.normal_(self.cls_token, std=0.02)
+        nn.init.normal_(self.position, std=0.02)
+        self.blocks = nn.ModuleList([
+            PureSAINTBlock(embed_dim, num_heads, ff_dim, dropout_rate, row_attn_chunk)
+            for _ in range(num_layers)
+        ])
+        self.feature_head = nn.Sequential(
+            nn.LayerNorm(embed_dim),
+            nn.Linear(embed_dim, embed_dim),
+            nn.GELU(),
+            nn.Dropout(dropout_rate),
+        )
+        self.classifier = nn.Linear(embed_dim, num_classes)
+
+    def forward_features(self, x):
+        tokens = self.tokenizer(x)
+        cls = self.cls_token.expand(x.size(0), -1, -1)
+        tokens = torch.cat([cls, tokens], dim=1) + self.position
+        for block in self.blocks:
+            tokens = block(tokens)
+        return self.feature_head(tokens[:, 0])
+
+    def forward(self, x):
+        return self.classifier(self.forward_features(x))
+
+
+# =====================================================================
 # Model Registry for easy extensibility
 # =====================================================================
 MODEL_REGISTRY = {
@@ -662,6 +1042,31 @@ MODEL_REGISTRY = {
         'class': FuzzyAutoEncoderClassifier,
         'backbone_out_dim': 32,
         'is_recurrent_or_large': False
+    },
+    'PureCNNBiLSTM': {
+        'class': PureCNNBiLSTM,
+        'backbone_out_dim': 128,
+        'is_recurrent_or_large': True
+    },
+    'PureFTTransformer': {
+        'class': PureFTTransformer,
+        'backbone_out_dim': 64,
+        'is_recurrent_or_large': True
+    },
+    'PureNODE': {
+        'class': PureNODE,
+        'backbone_out_dim': 128,
+        'is_recurrent_or_large': True
+    },
+    'PureRelationNet': {
+        'class': PureRelationNet,
+        'backbone_out_dim': 128,
+        'is_recurrent_or_large': False
+    },
+    'PureSAINT': {
+        'class': PureSAINT,
+        'backbone_out_dim': 64,
+        'is_recurrent_or_large': True
     }
 }
 

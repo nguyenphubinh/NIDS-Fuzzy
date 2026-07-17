@@ -12,6 +12,11 @@ Repo dùng chung cho nhóm nghiên cứu — tích hợp Fuzzy Logic thích ứn
 | **FuzzyCNNLSTM** | CNN-LSTM hybrid + Fuzzy |
 | **FuzzyCNNGRU** | CNN-GRU hybrid + Fuzzy |
 | **FuzzyAutoEncoder** | AutoEncoder Classifier + Fuzzy |
+| **PureCNNBiLSTM** | CNN-BiLSTM thuần, không fuzzy |
+| **PureFTTransformer** | FT-Transformer thuần, không fuzzy |
+| **PureNODE** | NODE thuần, không fuzzy |
+| **PureRelationNet** | RelationNet thuần, không fuzzy |
+| **PureSAINT** | SAINT thuần, không fuzzy |
 
 > **Lưu ý**: **ANFIS** được thiết kế dưới dạng một lớp mờ đặc biệt (`ANFISLayer`) và được cấu hình thông qua chế độ `--fuzzy_mode anfis` kết hợp trực tiếp lên 6 mô hình nền học sâu kể trên.
 
@@ -95,6 +100,12 @@ python run_fuzzy_experiments.py --smoke_test --models DNN --stage 1
 | `--anfis_rules` | `512` | Số rules cho ANFIS |
 | `--drop_centroids` | `false` | Bỏ cột khoảng cách KMeans |
 | `--smoke_test` | `false` | Chạy test nhanh |
+
+### Chạy các model thuần từ Code_Train
+
+```bash
+python run_fuzzy_experiments.py --data_dir <ĐƯỜNG_DẪN_DATASET> --1stage --fuzzy_mode none --models PureCNNBiLSTM,PureFTTransformer,PureNODE,PureRelationNet,PureSAINT
+```
 
 ## Kết quả đầu ra
 
