@@ -195,6 +195,84 @@ class FuzzyGRU(nn.Module):
 
 
 # =====================================================================
+# 2b. FuzzyLSTM: LSTM with Adaptive Fuzzy Options
+# =====================================================================
+class FuzzyLSTM(nn.Module):
+    """
+    [FUZZY SECOND DIRECTORY - ADAPTIVE] - Tabular LSTM
+    Mạng RNN sử dụng các cổng LSTM 2 chiều để học tuần tự đặc trưng dạng bảng.
+    Tương thích với các chế độ fuzzy khác nhau.
+    """
+    def __init__(self, input_dim, num_classes, fuzzy_mode='input', num_rules=3,
+                 hidden_dim=64, num_layers=2, dropout_rate=0.2):
+        super().__init__()
+        self.fuzzy_mode = fuzzy_mode
+        
+        if fuzzy_mode in ('extraction', 'attention'):
+            self.fuzzy_in = FuzzyMembershipLayer(input_dim, num_rules)
+        elif fuzzy_mode == 'input':
+            self.fuzzy_in = FuzzyMembershipLayer(input_dim, num_rules, concat_original=True)
+        elif fuzzy_mode == 'extraction_attention':
+            self.fuzzy_in = FuzzyInputAttentionLayer(input_dim, num_rules, num_heads=1)
+        else:
+            self.fuzzy_in = None
+            
+        self.lstm = nn.LSTM(
+            input_size=1, hidden_size=hidden_dim, num_layers=num_layers,
+            batch_first=True, bidirectional=True,
+            dropout=dropout_rate if num_layers > 1 else 0.0
+        )
+        
+        lstm_out_dim = hidden_dim * 2  # Bidirectional output
+        
+        if fuzzy_mode == 'attention':
+            self.attn = FuzzySelfAttention(embed_dim=lstm_out_dim, num_heads=2)
+        elif fuzzy_mode == 'residual_gate':
+            self.res_block = FuzzyResidualBlock(lstm_out_dim, lstm_out_dim)
+            
+        if fuzzy_mode == 'glu':
+            self.fc = nn.Sequential(
+                FuzzyGLU(lstm_out_dim),
+                nn.Dropout(dropout_rate),
+                nn.Linear(lstm_out_dim, num_classes)
+            )
+        elif fuzzy_mode == 'output':
+            self.fc = nn.Sequential(
+                nn.Linear(lstm_out_dim, 64),
+                nn.BatchNorm1d(64),
+                nn.ReLU(),
+                nn.Dropout(dropout_rate),
+                FuzzyRuleLayer(64, num_classes)
+            )
+        else:  # 'none', 'input', 'attention', 'residual_gate'
+            self.fc = nn.Sequential(
+                nn.Linear(lstm_out_dim, 64),
+                nn.BatchNorm1d(64),
+                nn.ReLU(),
+                nn.Dropout(dropout_rate),
+                nn.Linear(64, num_classes)
+            )
+            
+    def forward_features(self, x):
+        if self.fuzzy_in is not None:
+            x = self.fuzzy_in(x)
+            
+        # x_seq: (Batch, Seq_Len, 1)
+        x_seq = x.unsqueeze(-1)
+        out, _ = self.lstm(x_seq)
+        if self.fuzzy_mode == 'attention':
+            out = self.attn(out)
+        out = out[:, -1, :]  # Lấy timestep cuối
+        if self.fuzzy_mode == 'residual_gate':
+            out = self.res_block(out)
+        return out
+
+    def forward(self, x):
+        features = self.forward_features(x)
+        return self.fc(features)
+
+
+# =====================================================================
 # 3. FuzzyCNN1D: 1D CNN with Adaptive Fuzzy Options
 # =====================================================================
 class FuzzyCNN1D(nn.Module):
@@ -640,6 +718,11 @@ MODEL_REGISTRY = {
     },
     'GRU': {
         'class': FuzzyGRU,
+        'backbone_out_dim': 128,
+        'is_recurrent_or_large': True
+    },
+    'LSTM': {
+        'class': FuzzyLSTM,
         'backbone_out_dim': 128,
         'is_recurrent_or_large': True
     },

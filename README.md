@@ -8,12 +8,13 @@ Repo dùng chung cho nhóm nghiên cứu — tích hợp Fuzzy Logic thích ứn
 |-----------|-------|
 | **FuzzyDNN** | Deep Neural Network + Fuzzy Membership |
 | **FuzzyGRU** | Gated Recurrent Unit + Fuzzy |
+| **FuzzyLSTM** | Long Short-Term Memory + Fuzzy |
 | **FuzzyCNN1D** | 1D Convolutional Neural Network + Fuzzy |
 | **FuzzyCNNLSTM** | CNN-LSTM hybrid + Fuzzy |
 | **FuzzyCNNGRU** | CNN-GRU hybrid + Fuzzy |
 | **FuzzyAutoEncoder** | AutoEncoder Classifier + Fuzzy |
 
-> **Lưu ý**: **ANFIS** được thiết kế dưới dạng một lớp mờ đặc biệt (`ANFISLayer`) và được cấu hình thông qua chế độ `--fuzzy_mode anfis` kết hợp trực tiếp lên 6 mô hình nền học sâu kể trên.
+> **Lưu ý**: **ANFIS** được thiết kế dưới dạng một lớp mờ đặc biệt (`ANFISLayer`) và được cấu hình thông qua chế độ `--fuzzy_mode anfis` kết hợp trực tiếp lên 7 mô hình nền học sâu kể trên.
 
 ## Chế độ Fuzzy (fuzzy_mode)
 

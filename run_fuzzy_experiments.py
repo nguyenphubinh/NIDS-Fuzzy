@@ -584,7 +584,7 @@ if __name__ == '__main__':
             
     parser.add_argument('--data_dir', type=str, default=default_data_dir, help="Directory containing balanced parquet files")
     parser.add_argument('--smoke_test', action='store_true', help="Run quick smoke test check")
-    parser.add_argument('--models', type=str, default='DNN,GRU,CNN1D,CNNLSTM,CNNGRU,AutoEncoder',
+    parser.add_argument('--models', type=str, default='DNN,GRU,LSTM,CNN1D,CNNLSTM,CNNGRU,AutoEncoder',
                         help="Comma-separated Adaptive Fuzzy models to train")
     parser.add_argument('--fuzzy_mode', type=str, default='input', choices=['none', 'input', 'extraction', 'glu', 'output', 'attention', 'residual_gate', 'anfis', 'extraction_attention'],
                         help="Fuzzy integration position: 'none', 'input', 'extraction', 'glu', 'output', 'attention', 'residual_gate', 'anfis', or 'extraction_attention'")
