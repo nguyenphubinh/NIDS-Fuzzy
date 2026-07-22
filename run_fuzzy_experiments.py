@@ -392,8 +392,12 @@ def run_pipeline(data_dir, models_to_run, smoke_test=False, random_state=42, sta
             
         model_info = MODEL_REGISTRY[model_name]
         
-        if fuzzy_mode == 'anfis':
-            backbone_fuzzy_mode = 'extraction'
+        if fuzzy_mode in ('anfis', 'extraction_attention_anfis'):
+            if fuzzy_mode == 'extraction_attention_anfis':
+                backbone_fuzzy_mode = 'extraction_attention'
+            else:
+                backbone_fuzzy_mode = 'extraction'
+                
             backbone = model_info['class'](input_dim=input_dim, num_classes=num_classes, fuzzy_mode=backbone_fuzzy_mode)
             backbone_out_dim = model_info['backbone_out_dim']
             
@@ -586,8 +590,8 @@ if __name__ == '__main__':
     parser.add_argument('--smoke_test', action='store_true', help="Run quick smoke test check")
     parser.add_argument('--models', type=str, default='DNN,GRU,LSTM,CNN1D,CNNLSTM,CNNGRU,AutoEncoder',
                         help="Comma-separated Adaptive Fuzzy models to train")
-    parser.add_argument('--fuzzy_mode', type=str, default='input', choices=['none', 'input', 'extraction', 'glu', 'output', 'attention', 'residual_gate', 'anfis', 'extraction_attention'],
-                        help="Fuzzy integration position: 'none', 'input', 'extraction', 'glu', 'output', 'attention', 'residual_gate', 'anfis', or 'extraction_attention'")
+    parser.add_argument('--fuzzy_mode', type=str, default='input', choices=['none', 'input', 'extraction', 'glu', 'output', 'attention', 'residual_gate', 'anfis', 'extraction_attention', 'extraction_attention_output', 'extraction_attention_anfis'],
+                        help="Fuzzy integration position: 'none', 'input', 'extraction', 'glu', 'output', 'attention', 'residual_gate', 'anfis', 'extraction_attention', 'extraction_attention_output', or 'extraction_attention_anfis'")
     parser.add_argument('--stage', type=str, default='1', choices=['1', '2', '3', '1stage'],
                         help="Classification stage: 1 (Binary), 2 (Multi-class attacks), or 3/1stage (Direct Multi-class including Benign)")
     parser.add_argument('--1stage', dest='one_stage', action='store_true',

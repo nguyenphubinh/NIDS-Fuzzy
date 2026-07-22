@@ -30,7 +30,7 @@ class FuzzyDNN(nn.Module):
         elif fuzzy_mode == 'input':
             self.fuzzy_in = FuzzyMembershipLayer(input_dim, num_rules, concat_original=True)
             in_dim = input_dim * num_rules + input_dim
-        elif fuzzy_mode == 'extraction_attention':
+        elif fuzzy_mode in ('extraction_attention', 'extraction_attention_output'):
             self.fuzzy_in = FuzzyInputAttentionLayer(input_dim, num_rules, num_heads=1)
             in_dim = input_dim * num_rules
         else:
@@ -63,7 +63,7 @@ class FuzzyDNN(nn.Module):
         self.dropout = nn.Dropout(dropout_rate)
         
         # 3. Đầu ra (Phân loại): Fuzzy hoặc Tuyến tính
-        if fuzzy_mode == 'output':
+        if fuzzy_mode in ('output', 'extraction_attention_output'):
             self.fc = FuzzyRuleLayer(64, num_classes)
         else:
             self.fc = nn.Linear(64, num_classes)
@@ -134,7 +134,7 @@ class FuzzyGRU(nn.Module):
             self.fuzzy_in = FuzzyMembershipLayer(input_dim, num_rules)
         elif fuzzy_mode == 'input':
             self.fuzzy_in = FuzzyMembershipLayer(input_dim, num_rules, concat_original=True)
-        elif fuzzy_mode == 'extraction_attention':
+        elif fuzzy_mode in ('extraction_attention', 'extraction_attention_output'):
             self.fuzzy_in = FuzzyInputAttentionLayer(input_dim, num_rules, num_heads=1)
         else:
             self.fuzzy_in = None
@@ -158,7 +158,7 @@ class FuzzyGRU(nn.Module):
                 nn.Dropout(dropout_rate),
                 nn.Linear(gru_out_dim, num_classes)
             )
-        elif fuzzy_mode == 'output':
+        elif fuzzy_mode in ('output', 'extraction_attention_output'):
             self.fc = nn.Sequential(
                 nn.Linear(gru_out_dim, 64),
                 nn.BatchNorm1d(64),
@@ -212,7 +212,7 @@ class FuzzyLSTM(nn.Module):
             self.fuzzy_in = FuzzyMembershipLayer(input_dim, num_rules)
         elif fuzzy_mode == 'input':
             self.fuzzy_in = FuzzyMembershipLayer(input_dim, num_rules, concat_original=True)
-        elif fuzzy_mode == 'extraction_attention':
+        elif fuzzy_mode in ('extraction_attention', 'extraction_attention_output'):
             self.fuzzy_in = FuzzyInputAttentionLayer(input_dim, num_rules, num_heads=1)
         else:
             self.fuzzy_in = None
@@ -236,7 +236,7 @@ class FuzzyLSTM(nn.Module):
                 nn.Dropout(dropout_rate),
                 nn.Linear(lstm_out_dim, num_classes)
             )
-        elif fuzzy_mode == 'output':
+        elif fuzzy_mode in ('output', 'extraction_attention_output'):
             self.fc = nn.Sequential(
                 nn.Linear(lstm_out_dim, 64),
                 nn.BatchNorm1d(64),
@@ -291,7 +291,7 @@ class FuzzyCNN1D(nn.Module):
         elif fuzzy_mode == 'input':
             self.fuzzy_in = FuzzyMembershipLayer(input_dim, num_rules, concat_original=True)
             conv_in_features = input_dim * num_rules + input_dim
-        elif fuzzy_mode == 'extraction_attention':
+        elif fuzzy_mode in ('extraction_attention', 'extraction_attention_output'):
             self.fuzzy_in = FuzzyInputAttentionLayer(input_dim, num_rules, num_heads=1)
             conv_in_features = input_dim * num_rules
         else:
@@ -325,7 +325,7 @@ class FuzzyCNN1D(nn.Module):
                 nn.Dropout(dropout_rate),
                 nn.Linear(128, num_classes)
             )
-        elif fuzzy_mode == 'output':
+        elif fuzzy_mode in ('output', 'extraction_attention_output'):
             self.fc = nn.Sequential(
                 nn.Linear(flatten_dim, 128),
                 nn.BatchNorm1d(128),
@@ -380,7 +380,7 @@ class FuzzyCNNLSTM(nn.Module):
             self.fuzzy_in = FuzzyMembershipLayer(input_dim, num_rules)
         elif fuzzy_mode == 'input':
             self.fuzzy_in = FuzzyMembershipLayer(input_dim, num_rules, concat_original=True)
-        elif fuzzy_mode == 'extraction_attention':
+        elif fuzzy_mode in ('extraction_attention', 'extraction_attention_output'):
             self.fuzzy_in = FuzzyInputAttentionLayer(input_dim, num_rules, num_heads=1)
         else:
             self.fuzzy_in = None
@@ -413,7 +413,7 @@ class FuzzyCNNLSTM(nn.Module):
                 nn.Dropout(dropout_rate),
                 nn.Linear(lstm_out_dim, num_classes)
             )
-        elif fuzzy_mode == 'output':
+        elif fuzzy_mode in ('output', 'extraction_attention_output'):
             self.fc = nn.Sequential(
                 nn.Linear(lstm_out_dim, 64),
                 nn.BatchNorm1d(64),
@@ -469,7 +469,7 @@ class FuzzyCNNGRU(nn.Module):
             self.fuzzy_in = FuzzyMembershipLayer(input_dim, num_rules)
         elif fuzzy_mode == 'input':
             self.fuzzy_in = FuzzyMembershipLayer(input_dim, num_rules, concat_original=True)
-        elif fuzzy_mode == 'extraction_attention':
+        elif fuzzy_mode in ('extraction_attention', 'extraction_attention_output'):
             self.fuzzy_in = FuzzyInputAttentionLayer(input_dim, num_rules, num_heads=1)
         else:
             self.fuzzy_in = None
@@ -502,7 +502,7 @@ class FuzzyCNNGRU(nn.Module):
                 nn.Dropout(dropout_rate),
                 nn.Linear(gru_out_dim, num_classes)
             )
-        elif fuzzy_mode == 'output':
+        elif fuzzy_mode in ('output', 'extraction_attention_output'):
             self.fc = nn.Sequential(
                 nn.Linear(gru_out_dim, 64),
                 nn.BatchNorm1d(64),
@@ -563,7 +563,7 @@ class FuzzyAutoEncoderClassifier(nn.Module):
         elif fuzzy_mode == 'input':
             self.fuzzy_in = FuzzyMembershipLayer(input_dim, num_rules, concat_original=True)
             enc_input_dim = input_dim * num_rules + input_dim
-        elif fuzzy_mode == 'extraction_attention':
+        elif fuzzy_mode in ('extraction_attention', 'extraction_attention_output'):
             self.fuzzy_in = FuzzyInputAttentionLayer(input_dim, num_rules, num_heads=1)
             enc_input_dim = input_dim * num_rules
         else:
